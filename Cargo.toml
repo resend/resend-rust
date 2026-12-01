@@ -22,6 +22,12 @@ default = ["native-tls"]
 
 blocking = ["reqwest/blocking", "maybe-async/is_sync"]
 native-tls = ["reqwest/native-tls"]
+reqwest-middleware = [
+  "dep:reqwest-middleware",
+  "reqwest-middleware/json",
+  "reqwest-middleware/multipart",
+  "reqwest-middleware/query",
+]
 rustls-tls = ["reqwest/rustls"]
 
 # Lint policy for this package.
@@ -121,6 +127,7 @@ reqwest = { version = "0.13", default-features = false, features = [
   "http2",
   "multipart",
 ] }
+reqwest-middleware = { version = "0.5", optional = true }
 serde = { version = "1.0", features = ["derive"] }
 ecow = { version = "0.3.1", features = ["serde"] }
 thiserror = { version = "2.0" }
@@ -144,6 +151,7 @@ tokio = { version = "1.54.1", features = [
 strum = { version = "0.28", features = ["derive"] }
 scraper = "0.29.0"
 regex = "1.13.1"
+async-trait = "0.1"
 # Used in examples
 axum = "0.8.9"
 svix = "2.10.0"

@@ -6,13 +6,8 @@ use mailparse::{DispositionType, MailHeaderMap};
 #[cfg(feature = "blocking")]
 use reqwest::blocking as reqwest;
 
-#[cfg(not(feature = "blocking"))]
-use ::reqwest::RequestBuilder;
-#[cfg(feature = "blocking")]
-use ::reqwest::blocking::RequestBuilder;
-
 use crate::{
-    Config, Error, Result,
+    Config, Error, RequestBuilder, Result,
     emails::EmailsSvc,
     list_opts::{ListOptions, ListResponse},
     receiving::types::ForwardReceivingEmail,
