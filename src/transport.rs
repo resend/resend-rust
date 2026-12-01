@@ -7,9 +7,8 @@ use std::{future::Future, pin::Pin};
 ///
 /// The client uses this instead of [`reqwest::Client::execute`] whenever an executor is configured
 /// with [`ConfigBuilder::request_executor`](crate::ConfigBuilder::request_executor). Implement it
-/// to route the SDK's requests through middleware, for example `reqwest-middleware`'s
-/// `ClientWithMiddleware` (enabled by the `reqwest-middleware` feature), or a fake transport in
-/// tests.
+/// for a fake transport in tests or a middleware stack other than `reqwest-middleware`; that
+/// feature provides `ConfigBuilder::middleware_client` instead.
 ///
 /// The client keeps one executor in an [`Arc`](std::sync::Arc) and shares it between all cloned
 /// [`Config`](crate::Config) instances. Calls to `execute` may overlap, and the `Send + Sync`
@@ -59,19 +58,5 @@ where
         request: reqwest::blocking::Request,
     ) -> crate::Result<reqwest::blocking::Response> {
         self(request)
-    }
-}
-
-#[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
-impl RequestExecutor for reqwest_middleware::ClientWithMiddleware {
-    fn execute(
-        &self,
-        request: reqwest::Request,
-    ) -> Pin<Box<dyn Future<Output = crate::Result<reqwest::Response>> + Send + '_>> {
-        Box::pin(async move {
-            Self::execute(self, request)
-                .await
-                .map_err(crate::Error::from)
-        })
     }
 }

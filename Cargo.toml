@@ -22,7 +22,12 @@ default = ["native-tls"]
 
 blocking = ["reqwest/blocking", "maybe-async/is_sync"]
 native-tls = ["reqwest/native-tls"]
-reqwest-middleware = ["dep:reqwest-middleware"]
+reqwest-middleware = [
+  "dep:reqwest-middleware",
+  "reqwest-middleware/json",
+  "reqwest-middleware/multipart",
+  "reqwest-middleware/query",
+]
 rustls-tls = ["reqwest/rustls"]
 
 # Lint policy for this package.

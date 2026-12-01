@@ -58,6 +58,13 @@ pub use reqwest::Method;
 pub use serde_json::{Value, json};
 pub use transport::RequestExecutor;
 
+#[cfg(all(not(feature = "reqwest-middleware"), not(feature = "blocking")))]
+pub(crate) use reqwest::RequestBuilder;
+#[cfg(feature = "blocking")]
+pub(crate) use reqwest::blocking::RequestBuilder;
+#[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+pub(crate) use reqwest_middleware::RequestBuilder;
+
 mod api_keys;
 mod automations;
 mod batch;

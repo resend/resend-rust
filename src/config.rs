@@ -6,9 +6,9 @@ use governor::{
     state::{InMemoryState, NotKeyed},
 };
 #[cfg(feature = "blocking")]
-use reqwest::blocking::{Client, RequestBuilder, Response};
+use reqwest::blocking::{Client, Response};
 #[cfg(not(feature = "blocking"))]
-use reqwest::{Client, RequestBuilder, Response};
+use reqwest::{Client, Response};
 use reqwest::{Method, Url};
 use reqwest::{StatusCode, header::USER_AGENT};
 use std::num::NonZeroU32;
@@ -18,7 +18,7 @@ use std::time::Duration;
 use std::{env, fmt};
 
 use crate::{
-    Error, Result,
+    Error, RequestBuilder, Result,
     error::types::{ErrorKind, ErrorResponse},
     transport::RequestExecutor,
 };
@@ -69,6 +69,8 @@ pub struct ConfigBuilder {
     client: Option<Client>,
     rate_limit: RateLimitConfig,
     request_executor: Option<Arc<dyn RequestExecutor>>,
+    #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+    middleware_client: Option<reqwest_middleware::ClientWithMiddleware>,
 }
 
 impl ConfigBuilder {
@@ -83,6 +85,8 @@ impl ConfigBuilder {
             client: None,
             rate_limit: RateLimitConfig::EnvOrDefault,
             request_executor: None,
+            #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+            middleware_client: None,
         }
     }
 
@@ -127,12 +131,12 @@ impl ConfigBuilder {
 
     /// Route the SDK's requests through a `reqwest-middleware` client.
     ///
-    /// This requires the `reqwest-middleware` feature and is shorthand for passing the middleware
-    /// client's inner [`reqwest::Client`] to [`ConfigBuilder::client`] and the middleware client
-    /// itself to [`ConfigBuilder::request_executor`]. Prefer this over
-    /// [`ConfigBuilder::request_executor`] when using `reqwest-middleware`, as it also preserves
-    /// the middleware client's configuration and maps middleware errors to `Error::Middleware`.
-    /// Attach middleware to the client with [`reqwest_middleware::ClientBuilder::with`].
+    /// This requires the `reqwest-middleware` feature. Requests are built with the middleware
+    /// client's request builder, so its request initialisers run, and are executed through its
+    /// middleware chain. Middleware errors map to `Error::Middleware`.
+    ///
+    /// Attach middleware and initialisers with [`reqwest_middleware::ClientBuilder::with`] and
+    /// [`reqwest_middleware::ClientBuilder::with_init`].
     ///
     /// This is only available on the async client; `reqwest-middleware` has no blocking client.
     ///
@@ -141,6 +145,7 @@ impl ConfigBuilder {
     /// ```no_run
     /// # use resend_rs::ConfigBuilder;
     /// let client = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+    ///     // .with_init(|request| request.header("x-app", "my-app"))
     ///     // .with(reqwest_tracing::TracingMiddleware::default())
     ///     .build();
     ///
@@ -152,7 +157,13 @@ impl ConfigBuilder {
     #[must_use]
     pub fn middleware_client(mut self, client: reqwest_middleware::ClientWithMiddleware) -> Self {
         self.client = Some(AsRef::<Client>::as_ref(&client).clone());
-        self.request_executor = Some(Arc::new(client));
+
+        let executor = client.clone();
+        self.request_executor = Some(Arc::new(move |request: reqwest::Request| {
+            let executor = executor.clone();
+            async move { executor.execute(request).await.map_err(Error::from) }
+        }));
+        self.middleware_client = Some(client);
         self
     }
 
@@ -176,13 +187,24 @@ impl ConfigBuilder {
 
     /// Builder's terminal method producing [`Config`].
     pub fn build(self) -> Config {
-        Config::with_rate_limit(
+        let config = Config::with_rate_limit(
             self.api_key,
             self.client.unwrap_or_default(),
             self.base_url,
             self.rate_limit,
             self.request_executor,
-        )
+        );
+
+        #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+        let config = match self.middleware_client {
+            Some(client) => Config {
+                middleware_client: client,
+                ..config
+            },
+            None => config,
+        };
+
+        config
     }
 }
 
@@ -198,7 +220,7 @@ impl fmt::Debug for ConfigBuilder {
                 "request_executor",
                 &self.request_executor.as_ref().map(|_| "RequestExecutor"),
             )
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -213,6 +235,8 @@ pub struct Config {
     pub(crate) base_url: Url,
     pub(crate) client: Client,
     pub(crate) request_executor: Option<Arc<dyn RequestExecutor>>,
+    #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+    pub(crate) middleware_client: reqwest_middleware::ClientWithMiddleware,
     #[cfg(not(feature = "blocking"))]
     limiter: Option<Arc<Limiter>>,
 }
@@ -269,6 +293,9 @@ impl Config {
 
         let env_user_agent = format!("{}/{}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
 
+        #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+        let middleware_client = reqwest_middleware::ClientWithMiddleware::from(client.clone());
+
         // ==== Rate limiting is a non-blocking thing only ====
         #[cfg(feature = "blocking")]
         let _ = rate_limit;
@@ -295,6 +322,8 @@ impl Config {
             base_url: env_base_url,
             client,
             request_executor,
+            #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+            middleware_client,
             #[cfg(not(feature = "blocking"))]
             limiter,
         }
@@ -323,8 +352,12 @@ impl Config {
         let base_path = url.path().trim_end_matches('/').to_owned();
         url.set_path(&format!("{}/{}", base_path, path.trim_start_matches('/')));
 
-        self.client
-            .request(method, url)
+        #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+        let request = self.middleware_client.request(method, url);
+        #[cfg(not(all(feature = "reqwest-middleware", not(feature = "blocking"))))]
+        let request = self.client.request(method, url);
+
+        request
             .bearer_auth(self.api_key.as_str())
             .header(USER_AGENT, self.user_agent.as_str())
     }

@@ -32,7 +32,9 @@ impl Middleware for AddTraceHeader {
 }
 
 async fn ping(headers: HeaderMap) -> (StatusCode, Json<serde_json::Value>) {
-    if headers.get("x-trace-id") == Some(&HeaderValue::from_static("trace-123")) {
+    if headers.get("x-trace-id") == Some(&HeaderValue::from_static("trace-123"))
+        && headers.get("x-init") == Some(&HeaderValue::from_static("from-init"))
+    {
         (StatusCode::OK, Json(serde_json::json!({ "ok": true })))
     } else {
         (
@@ -52,6 +54,9 @@ async fn middleware_client_runs_middleware() {
     });
 
     let client = ClientBuilder::new(reqwest::Client::new())
+        .with_init(|request: reqwest_middleware::RequestBuilder| {
+            request.header("x-init", "from-init")
+        })
         .with(AddTraceHeader)
         .build();
     let resend = Resend::with_config(
