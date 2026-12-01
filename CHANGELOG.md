@@ -22,6 +22,8 @@ and this project adheres to
   `BounceType::Unknown`, preventing other/new sub types from causing `email.bounced` parsing errors
 - `Error::status` and `Error::raw_body`, exposing the HTTP status and raw response body of API
   errors
+- `RequestExecutor` and `ConfigBuilder::request_executor`, allowing requests to be executed through
+  a custom transport for tracing, metrics, logging or tests
 
 ### Changed
 

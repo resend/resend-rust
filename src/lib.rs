@@ -56,6 +56,7 @@ pub use client::Resend;
 pub use config::{Config, ConfigBuilder};
 pub use reqwest::Method;
 pub use serde_json::{Value, json};
+pub use transport::RequestExecutor;
 
 mod api_keys;
 mod automations;
@@ -79,6 +80,7 @@ mod segments;
 mod suppressions;
 mod templates;
 mod topics;
+mod transport;
 mod usage;
 mod webhooks;
 

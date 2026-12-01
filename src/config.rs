@@ -12,13 +12,15 @@ use reqwest::{Client, RequestBuilder, Response};
 use reqwest::{Method, Url};
 use reqwest::{StatusCode, header::USER_AGENT};
 use std::num::NonZeroU32;
-use std::{env, fmt};
+use std::sync::Arc;
 #[cfg(not(feature = "blocking"))]
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
+use std::{env, fmt};
 
 use crate::{
     Error, Result,
     error::types::{ErrorKind, ErrorResponse},
+    transport::RequestExecutor,
 };
 
 /// Client-side rate limit setting for [`ConfigBuilder`].
@@ -59,13 +61,14 @@ use crate::Resend;
 ///     .client(http_client)
 ///     .build();
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 #[non_exhaustive]
 pub struct ConfigBuilder {
     api_key: String,
     base_url: Option<Url>,
     client: Option<Client>,
     rate_limit: RateLimitConfig,
+    request_executor: Option<Arc<dyn RequestExecutor>>,
 }
 
 impl ConfigBuilder {
@@ -79,6 +82,7 @@ impl ConfigBuilder {
             base_url: None,
             client: None,
             rate_limit: RateLimitConfig::EnvOrDefault,
+            request_executor: None,
         }
     }
 
@@ -101,6 +105,23 @@ impl ConfigBuilder {
     #[must_use]
     pub fn client(mut self, client: Client) -> Self {
         self.client = Some(client);
+        self
+    }
+
+    /// Route the SDK's requests through a custom [`RequestExecutor`].
+    ///
+    /// Requests are still built with the configured [`reqwest::Client`] (which supplies things
+    /// like the base URL, default headers and timeouts); only the final `execute` call is
+    /// delegated. Use this for a custom transport (for example a fake in tests) or a middleware
+    /// stack ***other*** than `reqwest-middleware`.
+    ///
+    /// If you use `reqwest-middleware`, enable the `reqwest-middleware` feature and use
+    /// `ConfigBuilder::middleware_client` instead. It also uses the middleware client's inner
+    /// [`reqwest::Client`] for building requests and maps its errors, so this method is not
+    /// needed. This hook itself does not require that feature.
+    #[must_use]
+    pub fn request_executor(mut self, executor: impl RequestExecutor + 'static) -> Self {
+        self.request_executor = Some(Arc::new(executor));
         self
     }
 
@@ -129,7 +150,24 @@ impl ConfigBuilder {
             self.client.unwrap_or_default(),
             self.base_url,
             self.rate_limit,
+            self.request_executor,
         )
+    }
+}
+
+impl fmt::Debug for ConfigBuilder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Don't output API key.
+        f.debug_struct("ConfigBuilder")
+            .field("api_key", &"re_*********")
+            .field("base_url", &self.base_url)
+            .field("client", &self.client)
+            .field("rate_limit", &self.rate_limit)
+            .field(
+                "request_executor",
+                &self.request_executor.as_ref().map(|_| "RequestExecutor"),
+            )
+            .finish()
     }
 }
 
@@ -143,6 +181,7 @@ pub struct Config {
     pub(crate) api_key: String,
     pub(crate) base_url: Url,
     pub(crate) client: Client,
+    pub(crate) request_executor: Option<Arc<dyn RequestExecutor>>,
     #[cfg(not(feature = "blocking"))]
     limiter: Option<Arc<Limiter>>,
 }
@@ -172,7 +211,13 @@ impl Config {
     /// variable.
     #[must_use]
     pub(crate) fn new(api_key: String, client: Client, base_url: Option<Url>) -> Self {
-        Self::with_rate_limit(api_key, client, base_url, RateLimitConfig::EnvOrDefault)
+        Self::with_rate_limit(
+            api_key,
+            client,
+            base_url,
+            RateLimitConfig::EnvOrDefault,
+            None,
+        )
     }
 
     fn with_rate_limit(
@@ -180,6 +225,7 @@ impl Config {
         client: Client,
         base_url: Option<Url>,
         rate_limit: RateLimitConfig,
+        request_executor: Option<Arc<dyn RequestExecutor>>,
     ) -> Self {
         let env_base_url = base_url.unwrap_or_else(|| {
             env::var("RESEND_BASE_URL")
@@ -217,6 +263,7 @@ impl Config {
             api_key,
             base_url: env_base_url,
             client,
+            request_executor,
             #[cfg(not(feature = "blocking"))]
             limiter,
         }
@@ -318,7 +365,10 @@ impl Config {
 
         let request = request.build()?;
 
-        let response = self.client.execute(request).await?;
+        let response = match &self.request_executor {
+            Some(executor) => executor.execute(request).await?,
+            None => self.client.execute(request).await?,
+        };
 
         match response.status() {
             StatusCode::TOO_MANY_REQUESTS => {
@@ -408,6 +458,24 @@ mod test {
     fn builder_enables_rate_limit_by_default() {
         let config = Config::builder("re_test").build();
         assert!(config.limiter.is_some());
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn custom_request_executor_is_used() {
+        let config = Config::builder("re_test")
+            .rate_limit(None)
+            .request_executor(|_request: reqwest::Request| async {
+                Err::<Response, Error>(Error::Other("executor called".to_owned()))
+            })
+            .build();
+
+        let error = config
+            .send(config.build(Method::GET, "/emails"))
+            .await
+            .expect_err("the executor should be used instead of the inner client");
+
+        assert!(matches!(error, Error::Other(message) if message == "executor called"));
     }
 
     fn url_for(base_url: &str, path: &str) -> String {
