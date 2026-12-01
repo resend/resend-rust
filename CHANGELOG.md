@@ -6,27 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+<!--## Unreleased-->
+
+## [0.39.0] - 2026-12-01
 
 ### Added
 
-- `domains::enable_forge`
 - `ConfigBuilder::rate_limit`, allowing the async client's rate limiter to be configured per client
   or disabled with `None`
 - `ListInboundEmailsOptions`, adding optional recipient (`to`) and date (`start_date`, `end_date`)
   filters to `ReceivingSvc::list`
-- `EmailEvent::Unknown` preventing unknown/new events from causing parsing errors
-- `EmailEvent::Suppressed`
 - The documented bounce sub types to `BounceType` (`General`, `NoEmail`, `MailboxFull`,
   `MessageTooLarge`, `ContentRejected`, `AttachmentRejected`, `Undetermined`) and
   `BounceType::Unknown`, preventing other/new sub types from causing `email.bounced` parsing errors
-- `Error::status` and `Error::raw_body`, exposing the HTTP status and raw response body of API
-  errors
 - `RequestExecutor` and `ConfigBuilder::request_executor`, allowing requests to be executed through
   a custom transport for tracing, metrics, logging or tests
 - The `reqwest-middleware` feature and `ConfigBuilder::middleware_client`, routing requests through
   a `reqwest_middleware::ClientWithMiddleware`, including its middleware chain and request
   initialisers (async only)
+
+### Changed
+
+- Attachment content (`ContentOrPath::Content`, from `CreateAttachment::from_content` and
+  `CreateInboxDraftAttachment::new`) is now sent as a base64 string instead of a JSON array of
+  numbers, so it takes about 1.33 bytes per byte of content instead of about 3.57
+- `ReceivingSvc::list` now takes `ListInboundEmailsOptions` instead of `ListOptions`; it is a
+  superset of `ListOptions`, so pagination calls only need the type changed
+
+## [0.38.0] - 2026-11-23
+
+### Added
+
+- `domains::enable_forge`
+- `EmailEvent::Unknown` preventing unknown/new events from causing parsing errors
+- `EmailEvent::Suppressed`
+- `Error::status` and `Error::raw_body`, exposing the HTTP status and raw response body of API
+  errors
 
 ### Changed
 
@@ -36,34 +51,18 @@ and this project adheres to
   response `body`.
 - `InboundEmail::headers` now stores each header's values as a `Vec<String>`, so repeated headers
   keep their boundaries
-- Attachment content (`ContentOrPath::Content`, from `CreateAttachment::from_content` and
-  `CreateInboxDraftAttachment::new`) is now sent as a base64 string instead of a JSON array of
-  numbers, so it takes about 1.33 bytes per byte of content instead of about 3.57
-- `ReceivingSvc::list` now takes `ListInboundEmailsOptions` instead of `ListOptions`; it is a
-  superset of `ListOptions`, so pagination calls only need the type changed
 
 ### Fixed
 
 - Errors from non-standard HTTP error bodies now keep their HTTP status, and non-quota 429
   responses keep their raw body. `Error::status` now reports the transport status for parsed API
   errors instead of relying on the body's `statusCode`.
+- 429 responses for daily or monthly quota errors are returned as `Error::Resend` instead of
+  `Error::RateLimit`.
 - `InboundEmail` now accepts the nullable `bcc`, `cc`, `reply_to`, and `headers` shapes allowed by
   the API spec (`null` is treated as empty), and rejects address strings and header lists that the
   spec does not allow
 - `events` and `templates` now do url encoding
-
-## [0.37.0] - 2026-11-19
-
-### Added
-
-- `SendEmailStepConfig::topic_id`
-
-### Fixed
-
-- `send_with_retry_opts` (and the `retry!`/`retry_opts!` macros) no longer panic when `RetryOptions::jitter_range_ms` is
-  an empty range such as `0..0`; an empty range now means no jitter
-- `ReceivingSvc::forward` now returns an error when downloading the raw message fails (for example an HTTP 404 for an expired link) instead of forwarding the error body as the `.eml` attachment
-- The async rate limiter now replenishes `RESEND_RATE_LIMIT` requests per 1,100 ms instead of one request per 1,100 ms after the initial burst
 
 ## [0.37.0] - 2026-11-19
 
@@ -778,6 +777,8 @@ Disabled `reqwest`'s default features and enabled `rustls-tls`.
 
 Initial release.
 
+[0.39.0]: https://crates.io/crates/resend-rs/0.39.0
+[0.38.0]: https://crates.io/crates/resend-rs/0.38.0
 [0.37.0]: https://crates.io/crates/resend-rs/0.37.0
 [0.36.2]: https://crates.io/crates/resend-rs/0.36.2
 [0.36.1]: https://crates.io/crates/resend-rs/0.36.1
