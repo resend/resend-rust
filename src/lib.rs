@@ -232,6 +232,11 @@ pub enum Error {
     #[error("http error: {0}")]
     Http(#[from] reqwest::Error),
 
+    /// Errors returned by a `reqwest-middleware` executor.
+    #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+    #[error("http middleware error: {0}")]
+    Middleware(#[from] reqwest_middleware::Error),
+
     /// Errors returned by the Resend API.
     #[error("resend error: {error}")]
     Resend {
@@ -289,6 +294,8 @@ impl Error {
             Self::RateLimit { .. } => Some(429),
             Self::Parse { status, .. } => *status,
             Self::Http(error) => error.status().map(|status| status.as_u16()),
+            #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+            Self::Middleware(error) => error.status().map(|status| status.as_u16()),
             Self::Other(_) => None,
         }
     }

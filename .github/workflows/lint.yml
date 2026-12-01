@@ -49,6 +49,9 @@ jobs:
       - name: Run clippy (rustls-tls)
         run: cargo clippy --all-targets --no-default-features --features rustls-tls -- -Dwarnings
 
+      - name: Run clippy (reqwest-middleware)
+        run: cargo clippy --all-targets --features reqwest-middleware -- -Dwarnings
+
       - name: Run clippy (blocking)
         run: cargo clippy --all-targets --features blocking -- -Dwarnings
 

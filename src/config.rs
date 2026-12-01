@@ -125,6 +125,37 @@ impl ConfigBuilder {
         self
     }
 
+    /// Route the SDK's requests through a `reqwest-middleware` client.
+    ///
+    /// This requires the `reqwest-middleware` feature and is shorthand for passing the middleware
+    /// client's inner [`reqwest::Client`] to [`ConfigBuilder::client`] and the middleware client
+    /// itself to [`ConfigBuilder::request_executor`]. Prefer this over
+    /// [`ConfigBuilder::request_executor`] when using `reqwest-middleware`, as it also preserves
+    /// the middleware client's configuration and maps middleware errors to `Error::Middleware`.
+    /// Attach middleware to the client with [`reqwest_middleware::ClientBuilder::with`].
+    ///
+    /// This is only available on the async client; `reqwest-middleware` has no blocking client.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # use resend_rs::ConfigBuilder;
+    /// let client = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+    ///     // .with(reqwest_tracing::TracingMiddleware::default())
+    ///     .build();
+    ///
+    /// let config = ConfigBuilder::new("re_...")
+    ///     .middleware_client(client)
+    ///     .build();
+    /// ```
+    #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+    #[must_use]
+    pub fn middleware_client(mut self, client: reqwest_middleware::ClientWithMiddleware) -> Self {
+        self.client = Some(AsRef::<Client>::as_ref(&client).clone());
+        self.request_executor = Some(Arc::new(client));
+        self
+    }
+
     /// Set the client-side rate limit, in requests per 1.1 seconds.
     ///
     /// Pass `None` to disable the limiter. If this method is not called, the

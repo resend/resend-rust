@@ -61,3 +61,17 @@ where
         self(request)
     }
 }
+
+#[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
+impl RequestExecutor for reqwest_middleware::ClientWithMiddleware {
+    fn execute(
+        &self,
+        request: reqwest::Request,
+    ) -> Pin<Box<dyn Future<Output = crate::Result<reqwest::Response>> + Send + '_>> {
+        Box::pin(async move {
+            Self::execute(self, request)
+                .await
+                .map_err(crate::Error::from)
+        })
+    }
+}

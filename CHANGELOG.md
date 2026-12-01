@@ -24,6 +24,8 @@ and this project adheres to
   errors
 - `RequestExecutor` and `ConfigBuilder::request_executor`, allowing requests to be executed through
   a custom transport for tracing, metrics, logging or tests
+- The `reqwest-middleware` feature and `ConfigBuilder::middleware_client`, routing requests through
+  a `reqwest_middleware::ClientWithMiddleware` (async only)
 
 ### Changed
 
