@@ -446,6 +446,11 @@ pub mod types {
         NotStarted,
         PartiallyVerified,
         PartiallyFailed,
+        /// A previously verified domain is missing a required DNS record.
+        TemporaryFailure,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
@@ -944,6 +949,28 @@ mod test {
 
         let domain: Domain = serde_json::from_str(json).expect("domain deserializes");
         assert!(matches!(domain.status, DomainStatus::PartiallyFailed));
+    }
+
+    #[test]
+    fn deserialize_domain_statuses() {
+        use crate::domains::types::Domain;
+
+        for (status, expected) in [
+            ("temporary_failure", "temporary_failure"),
+            ("future_status", "unknown"),
+        ] {
+            let domain: Domain = serde_json::from_value(serde_json::json!({
+                "id": "fd61172c-cafc-40f5-b049-b45947779a29",
+                "name": "resend.com",
+                "status": status,
+                "created_at": "2023-06-21 06:10:36.144+00",
+                "region": "us-east-1",
+                "capabilities": { "sending": "enabled", "receiving": "disabled" }
+            }))
+            .unwrap_or_else(|err| panic!("domain with status {status} deserializes: {err}"));
+
+            assert_eq!(serde_json::to_value(domain.status).unwrap(), expected);
+        }
     }
 
     #[test]
