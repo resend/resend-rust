@@ -11,7 +11,8 @@ and this project adheres to
 ### Fixed
 
 - Domain responses no longer fail to deserialize when `status` is `temporary_failure` or an
-  unrecognized value
+  unrecognized value. Domain records also accept unrecognized `status` values as
+  `DomainRecordStatus::Unknown`.
 
 ## [0.39.0] - 2026-12-01
 

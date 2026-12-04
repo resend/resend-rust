@@ -461,6 +461,9 @@ pub mod types {
         Failed,
         TemporaryFailure,
         NotStarted,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
@@ -974,6 +977,57 @@ mod test {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn deserialize_domain_record_statuses() {
+        use crate::domains::types::{Domain, DomainRecord, DomainRecordStatus};
+
+        let domain: Domain = serde_json::from_value(serde_json::json!({
+            "id": "fd61172c-cafc-40f5-b049-b45947779a29",
+            "name": "resend.com",
+            "status": "verified",
+            "created_at": "2023-06-21 06:10:36.144+00",
+            "region": "us-east-1",
+            "capabilities": { "sending": "enabled", "receiving": "disabled" },
+            "records": [
+                {
+                    "record": "SPF",
+                    "name": "send",
+                    "value": "v=spf1 include:amazonses.com ~all",
+                    "type": "TXT",
+                    "ttl": "Auto",
+                    "status": "temporary_failure"
+                },
+                {
+                    "record": "SPF",
+                    "name": "send",
+                    "value": "v=spf1 include:amazonses.com ~all",
+                    "type": "TXT",
+                    "ttl": "Auto",
+                    "status": "future_status"
+                }
+            ]
+        }))
+        .expect("domain deserializes");
+
+        let records = domain.records.expect("records present");
+        let mut statuses = records.iter().map(|record| match record {
+            DomainRecord::DomainSpfRecord(record) => record.status,
+            other => panic!("expected an SPF record, got {other:?}"),
+        });
+
+        assert!(
+            statuses
+                .next()
+                .is_some_and(|status| matches!(status, DomainRecordStatus::TemporaryFailure))
+        );
+        assert!(
+            statuses
+                .next()
+                .is_some_and(|status| matches!(status, DomainRecordStatus::Unknown))
+        );
+        assert!(statuses.next().is_none());
     }
 
     #[test]
