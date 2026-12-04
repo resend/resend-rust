@@ -969,7 +969,10 @@ mod test {
             }))
             .unwrap_or_else(|err| panic!("domain with status {status} deserializes: {err}"));
 
-            assert_eq!(serde_json::to_value(domain.status).unwrap(), expected);
+            assert_eq!(
+                serde_json::to_value(domain.status).expect("Domain serializes"),
+                expected
+            );
         }
     }
 
