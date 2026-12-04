@@ -165,7 +165,7 @@ pub mod types {
 
     impl SendEventOptions {
         /// Adds an `Idempotency-Key` header to the request, so the event starts automation runs
-        /// only once. At most 256 characters. Keys are scoped to the event name and the contact. A
+        /// only once. 1 to 256 characters. Keys are scoped to the event name and the contact. A
         /// retry with the same key within 24 hours returns the first successful response and starts
         /// no runs, even if the `payload` changed. A failed request is not stored, so you can retry
         /// it with the same key. Reusing the key while the first request is still running returns
