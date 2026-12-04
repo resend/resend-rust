@@ -8,6 +8,16 @@ and this project adheres to
 
 ## Unreleased
 
+### Added
+
+- `SendEventOptions::with_idempotency_key`, sending an `Idempotency-Key` header with
+  `EventsSvc::send` so retries don't start duplicate automation runs
+
+### Changed
+
+- `EventsSvc::send` now takes `impl Into<Idempotent<SendEventOptions>>` instead of
+  `SendEventOptions`; passing a `SendEventOptions` still works
+
 ### Fixed
 
 - Domain responses no longer fail to deserialize when `status` is `temporary_failure` or an
