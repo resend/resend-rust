@@ -1001,6 +1001,7 @@ pub mod types {
         pub counts: ContactImportCounts,
     }
 
+    #[non_exhaustive]
     #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone, Copy)]
     #[must_use]
     #[serde(rename_all = "snake_case")]

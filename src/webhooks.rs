@@ -181,6 +181,7 @@ pub mod types {
     crate::define_id_type!(WebhookEventId);
     crate::define_id_type!(WebhookEventAttemptId);
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
     #[serde(rename_all = "lowercase")]

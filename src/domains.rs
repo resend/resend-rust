@@ -437,6 +437,7 @@ pub mod types {
         Disable,
     }
 
+    #[non_exhaustive]
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]
     pub enum DomainStatus {
@@ -453,6 +454,7 @@ pub mod types {
         Unknown,
     }
 
+    #[non_exhaustive]
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]
     pub enum DomainRecordStatus {
@@ -484,6 +486,7 @@ pub mod types {
     }
 
     /// Individual [`Domain`] record.
+    #[non_exhaustive]
     #[derive(Debug, Clone, Serialize, Deserialize)]
     #[serde(tag = "record")]
     pub enum DomainRecord {
@@ -747,6 +750,7 @@ pub mod types {
         }
     }
 
+    #[non_exhaustive]
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]
     pub enum DomainClaimStatus {
@@ -760,6 +764,7 @@ pub mod types {
         Failed,
     }
 
+    #[non_exhaustive]
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]
     pub enum DomainClaimBlockedReason {

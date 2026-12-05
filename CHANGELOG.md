@@ -17,6 +17,9 @@ and this project adheres to
 
 - `EventsSvc::send` now takes `impl Into<Idempotent<SendEventOptions>>` instead of
   `SendEventOptions`; passing a `SendEventOptions` still works
+- API-value enums across events, domains, automations, metrics, broadcasts, suppressions,
+  webhooks, contact imports and templates are now `#[non_exhaustive]`, so new values can be added
+  without breaking exhaustive matches; downstream matches need a wildcard arm
 
 ### Fixed
 

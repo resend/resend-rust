@@ -626,6 +626,7 @@ pub mod types {
     /// Strongly typed `last_event`.
     ///
     /// <https://resend.com/docs/dashboard/emails/introduction#understand-email-events>
+    #[non_exhaustive]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Eq, PartialEq)]
     #[serde(rename_all = "snake_case")]
     pub enum EmailEvent {
@@ -1058,6 +1059,7 @@ pub mod types {
     /// A metric available on the `/emails/metrics` endpoint.
     ///
     /// <https://resend.com/docs/api-reference/emails/metrics>
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
     #[serde(rename_all = "snake_case")]

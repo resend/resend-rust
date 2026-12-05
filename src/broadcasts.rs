@@ -441,6 +441,7 @@ pub mod types {
     }
 
     /// The recipient event type to filter by when listing [`BroadcastRecipient`]s.
+    #[non_exhaustive]
     #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone, Copy)]
     #[must_use]
     #[serde(rename_all = "snake_case")]
@@ -456,6 +457,7 @@ pub mod types {
     }
 
     /// The classification of a bounce for a [`BroadcastRecipient`].
+    #[non_exhaustive]
     #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone, Copy)]
     #[must_use]
     #[serde(rename_all = "snake_case")]

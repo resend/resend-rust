@@ -163,6 +163,7 @@ pub mod types {
         pub source_id: Option<EmailId>,
     }
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, Deserialize)]
     #[serde(rename_all = "snake_case")]

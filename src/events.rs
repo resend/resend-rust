@@ -270,6 +270,7 @@ pub fn try_parse_event_type(data: &str) -> Result<EventType> {
 }
 
 /// Represents any [Resend Event](https://resend.com/docs/dashboard/webhooks/event-types).
+#[non_exhaustive]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 #[allow(clippy::large_enum_variant)]
@@ -284,6 +285,7 @@ pub enum Event {
 }
 
 /// Represents any [Resend Event Type](https://resend.com/docs/dashboard/webhooks/event-types).
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EventType {
@@ -386,6 +388,7 @@ pub struct TopicEvent {
     pub data: TopicBody,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum EmailEventType {
@@ -413,6 +416,7 @@ pub enum EmailEventType {
     EmailFailed,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum ContactEventType {
@@ -424,6 +428,7 @@ pub enum ContactEventType {
     ContactDeleted,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum ContactTopicsEventType {
@@ -431,6 +436,7 @@ pub enum ContactTopicsEventType {
     ContactTopicsUpdated,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum DomainEventType {
@@ -442,6 +448,7 @@ pub enum DomainEventType {
     DomainDeleted,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum SuppressionEventType {
@@ -451,6 +458,7 @@ pub enum SuppressionEventType {
     SuppressionRemoved,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum TopicEventType {
@@ -462,6 +470,7 @@ pub enum TopicEventType {
     TopicDeleted,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 #[cfg_attr(test, derive(strum::EnumCount))]
 pub enum InboxEventType {
@@ -496,6 +505,7 @@ pub enum InboxEventType {
 }
 
 /// An `inbox.*` event. The shape of `data` depends on the event type.
+#[non_exhaustive]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 #[allow(clippy::large_enum_variant)]
@@ -624,6 +634,7 @@ pub struct Bounce {
 }
 
 /// The bounce sub type, see <https://resend.com/docs/dashboard/emails/email-bounces>.
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum BounceType {
     /// The recipient's email provider sent a general bounce message.
@@ -692,6 +703,7 @@ pub struct SuppressionBody {
     pub created_at: String,
 }
 
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SuppressionOriginType {
@@ -712,6 +724,7 @@ pub struct TopicBody {
 }
 
 /// What made the change in an `inbox.*` event.
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum InboxEventSource {

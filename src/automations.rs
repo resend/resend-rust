@@ -187,6 +187,7 @@ pub mod types {
         Disabled,
     }
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Serialize, Deserialize)]
     #[serde(tag = "type", rename_all = "snake_case")]
@@ -356,6 +357,7 @@ pub mod types {
         }
     }
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
     #[serde(rename_all = "snake_case")]
@@ -477,6 +479,7 @@ pub mod types {
         trigger: Option<AutomationRunTrigger>,
     }
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]

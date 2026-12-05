@@ -329,6 +329,7 @@ pub mod types {
     }
 
     /// Strongly typed `status`.
+    #[non_exhaustive]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Eq, PartialEq)]
     #[serde(rename_all = "snake_case")]
     pub enum TemplateEvent {
