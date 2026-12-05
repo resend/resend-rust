@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+<!--## Unreleased-->
+
+## [0.40.0] - 2026-12-05
 
 ### Added
 
@@ -798,6 +800,7 @@ Disabled `reqwest`'s default features and enabled `rustls-tls`.
 
 Initial release.
 
+[0.40.0]: https://crates.io/crates/resend-rs/0.40.0
 [0.39.0]: https://crates.io/crates/resend-rs/0.39.0
 [0.38.0]: https://crates.io/crates/resend-rs/0.38.0
 [0.37.0]: https://crates.io/crates/resend-rs/0.37.0
