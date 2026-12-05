@@ -178,6 +178,7 @@ pub mod types {
         pub connections: Vec<Connection>,
     }
 
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
     #[serde(rename_all = "snake_case")]
@@ -185,6 +186,13 @@ pub mod types {
         Enabled,
         #[default]
         Disabled,
+        /// The automation is being stopped and is finishing its in-progress runs.
+        ///
+        /// Only returned by the API, it cannot be used when creating or updating an automation.
+        Draining,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[non_exhaustive]
@@ -488,6 +496,11 @@ pub mod types {
         Completed,
         Failed,
         Cancelled,
+        QuotaExceeded,
+        Skipped,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[must_use]
@@ -616,6 +629,50 @@ mod test {
           }"#;
 
         let _res = serde_json::from_str::<Automation>(tmp).unwrap();
+    }
+
+    #[test]
+    fn deserialize_new_and_unknown_statuses() {
+        use crate::automations::types::AutomationRunStatus;
+        use crate::types::{AutomationMinimal, AutomationRun};
+
+        let automation = r#"{
+            "id": "c9b16d4f-ba6c-4e2e-b044-6bf4404e57fd",
+            "name": "Welcome series",
+            "status": "draining",
+            "created_at": "2026-10-01 12:00:00.000000+00",
+            "updated_at": null
+        }"#;
+        let res = serde_json::from_str::<AutomationMinimal>(automation).unwrap();
+        assert!(matches!(res.status, AutomationStatus::Draining));
+
+        let automation = automation.replace("draining", "some_future_status");
+        let res = serde_json::from_str::<AutomationMinimal>(&automation).unwrap();
+        assert!(matches!(res.status, AutomationStatus::Unknown));
+
+        for (raw, expected) in [
+            ("quota_exceeded", AutomationRunStatus::QuotaExceeded),
+            ("skipped", AutomationRunStatus::Skipped),
+            ("some_future_status", AutomationRunStatus::Unknown),
+        ] {
+            let run = format!(
+                r#"{{
+                  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                  "started_at": null,
+                  "completed_at": null,
+                  "created_at": "2026-10-01 12:00:00.000000+00",
+                  "status": "{raw}",
+                  "trigger": null
+                }}"#
+            );
+            let _res = serde_json::from_str::<AutomationRun>(&run).unwrap();
+            let status =
+                serde_json::from_str::<AutomationRunStatus>(&format!("\"{raw}\"")).unwrap();
+            assert_eq!(
+                std::mem::discriminant(&status),
+                std::mem::discriminant(&expected)
+            );
+        }
     }
 
     /// Serves one empty list response on a local port and returns the base url together with

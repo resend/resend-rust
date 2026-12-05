@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-<!--## Unreleased-->
+## Unreleased
+
+### Fixed
+
+- Automation responses no longer fail to deserialize when `status` is `draining` or an
+  unrecognized value, and automation runs accept the `quota_exceeded` and `skipped` statuses.
+  `AutomationStatus` and `AutomationRunStatus` gained an `Unknown` variant for values this version
+  of the SDK does not recognize, and `AutomationStatus` is now `#[non_exhaustive]`.
 
 ## [0.40.0] - 2026-12-05
 
