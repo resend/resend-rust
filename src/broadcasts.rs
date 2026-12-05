@@ -454,6 +454,9 @@ pub mod types {
         Complained,
         Unsubscribed,
         Suppressed,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// The classification of a bounce for a [`BroadcastRecipient`].
@@ -465,6 +468,9 @@ pub mod types {
         Permanent,
         Transient,
         Undetermined,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// Query parameters for [`crate::broadcasts::BroadcastsSvc::recipients`].

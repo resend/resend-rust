@@ -1086,6 +1086,9 @@ pub mod types {
         BounceRate,
         ComplaintRate,
         UnsubscribeRate,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     impl Metric {
@@ -1116,6 +1119,7 @@ pub mod types {
                 Self::BounceRate => "bounce_rate",
                 Self::ComplaintRate => "complaint_rate",
                 Self::UnsubscribeRate => "unsubscribe_rate",
+                Self::Unknown => "unknown",
             }
         }
     }
@@ -1150,6 +1154,9 @@ pub mod types {
         Domain,
         Email,
         Broadcast,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     impl Dimension {
@@ -1162,6 +1169,7 @@ pub mod types {
                 Self::Domain => "domain",
                 Self::Email => "email",
                 Self::Broadcast => "broadcast",
+                Self::Unknown => "unknown",
             }
         }
     }
@@ -1191,6 +1199,9 @@ pub mod types {
         Daily,
         Weekly,
         Monthly,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// Response of [`crate::emails::EmailsSvc::metrics`].

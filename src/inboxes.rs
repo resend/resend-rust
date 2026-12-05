@@ -848,6 +848,9 @@ pub mod types {
         MarkAsSpam,
         Archive,
         MoveToTrash,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// A tone preset the inbox agent writes in.
@@ -859,6 +862,9 @@ pub mod types {
         ConciseCasual,
         ExpandedProfessional,
         ExpandedCasual,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// The agent settings of an inbox.
@@ -1050,6 +1056,9 @@ pub mod types {
         Spam,
         Sent,
         Trash,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     impl InboxFolder {
@@ -1062,6 +1071,7 @@ pub mod types {
                 Self::Spam => "spam",
                 Self::Sent => "sent",
                 Self::Trash => "trash",
+                Self::Unknown => "unknown",
             }
         }
     }
@@ -1370,6 +1380,9 @@ pub mod types {
     pub enum InboxEmailDirection {
         Inbound,
         Outbound,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// An attachment of a thread email.
@@ -1671,6 +1684,9 @@ pub mod types {
     pub enum InboxDraftType {
         Standalone,
         Reply,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// A file stored on a draft.

@@ -9,6 +9,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use reqwest::Method;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::{
     Config, Result,
@@ -271,7 +272,7 @@ pub fn try_parse_event_type(data: &str) -> Result<EventType> {
 
 /// Represents any [Resend Event](https://resend.com/docs/dashboard/webhooks/event-types).
 #[non_exhaustive]
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 #[allow(clippy::large_enum_variant)]
 pub enum Event {
@@ -282,12 +283,79 @@ pub enum Event {
     SuppressionEvent(SuppressionEvent),
     TopicEvent(TopicEvent),
     InboxEvent(InboxEvent),
+    /// An event type this version of the SDK does not recognize.
+    Unknown {
+        #[serde(rename = "type")]
+        r#type: String,
+        created_at: String,
+        data: Value,
+    },
+}
+
+impl<'de> Deserialize<'de> for Event {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        let event_type = value
+            .get("type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| serde::de::Error::missing_field("type"))?
+            .to_owned();
+
+        let parsed_type: EventType = serde_json::from_value(Value::String(event_type.clone()))
+            .map_err(serde::de::Error::custom)?;
+
+        match parsed_type {
+            EventType::EmailEventType(EmailEventType::Unknown)
+            | EventType::ContactEventType(ContactEventType::Unknown)
+            | EventType::ContactTopicsEventType(ContactTopicsEventType::Unknown)
+            | EventType::DomainEventType(DomainEventType::Unknown)
+            | EventType::SuppressionEventType(SuppressionEventType::Unknown)
+            | EventType::TopicEventType(TopicEventType::Unknown)
+            | EventType::InboxEventType(InboxEventType::Unknown)
+            | EventType::Unknown => Ok(unknown_event(value, &event_type)),
+            EventType::EmailEventType(_) => serde_json::from_value(value)
+                .map(Self::EmailEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::ContactEventType(_) => serde_json::from_value(value)
+                .map(Self::ContactEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::ContactTopicsEventType(_) => serde_json::from_value(value)
+                .map(Self::ContactTopicsEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::DomainEventType(_) => serde_json::from_value(value)
+                .map(Self::DomainEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::SuppressionEventType(_) => serde_json::from_value(value)
+                .map(Self::SuppressionEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::TopicEventType(_) => serde_json::from_value(value)
+                .map(Self::TopicEvent)
+                .map_err(serde::de::Error::custom),
+            EventType::InboxEventType(_) => serde_json::from_value(value)
+                .map(Self::InboxEvent)
+                .map_err(serde::de::Error::custom),
+        }
+    }
+}
+
+fn unknown_event(value: Value, event_type: &str) -> Event {
+    Event::Unknown {
+        r#type: event_type.to_owned(),
+        created_at: value
+            .get("created_at")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        data: value.get("data").cloned().unwrap_or(Value::Null),
+    }
 }
 
 /// Represents any [Resend Event Type](https://resend.com/docs/dashboard/webhooks/event-types).
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone, Copy)]
 pub enum EventType {
     EmailEventType(EmailEventType),
     ContactEventType(ContactEventType),
@@ -296,6 +364,64 @@ pub enum EventType {
     SuppressionEventType(SuppressionEventType),
     TopicEventType(TopicEventType),
     InboxEventType(InboxEventType),
+    /// An event type this version of the SDK does not recognize.
+    Unknown,
+}
+
+impl Serialize for EventType {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        match self {
+            Self::EmailEventType(value) => value.serialize(serializer),
+            Self::ContactEventType(value) => value.serialize(serializer),
+            Self::ContactTopicsEventType(value) => value.serialize(serializer),
+            Self::DomainEventType(value) => value.serialize(serializer),
+            Self::SuppressionEventType(value) => value.serialize(serializer),
+            Self::TopicEventType(value) => value.serialize(serializer),
+            Self::InboxEventType(value) => value.serialize(serializer),
+            Self::Unknown => serializer.serialize_str("unknown"),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for EventType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        let event_type = value
+            .as_str()
+            .ok_or_else(|| serde::de::Error::custom("event type must be a string"))?;
+
+        if event_type.starts_with("email.") {
+            parse_event_type_value(event_type).map(Self::EmailEventType)
+        } else if event_type.starts_with("contact.topics.") {
+            parse_event_type_value(event_type).map(Self::ContactTopicsEventType)
+        } else if event_type.starts_with("contact.") {
+            parse_event_type_value(event_type).map(Self::ContactEventType)
+        } else if event_type.starts_with("domain.") {
+            parse_event_type_value(event_type).map(Self::DomainEventType)
+        } else if event_type.starts_with("suppression.") {
+            parse_event_type_value(event_type).map(Self::SuppressionEventType)
+        } else if event_type.starts_with("topic.") {
+            parse_event_type_value(event_type).map(Self::TopicEventType)
+        } else if event_type.starts_with("inbox.") {
+            parse_event_type_value(event_type).map(Self::InboxEventType)
+        } else {
+            Ok(Self::Unknown)
+        }
+    }
+}
+
+fn parse_event_type_value<T, E>(value: &str) -> Result<T, E>
+where
+    T: serde::de::DeserializeOwned,
+    E: serde::de::Error,
+{
+    serde_json::from_value(Value::String(value.to_owned())).map_err(E::custom)
 }
 
 impl From<EmailEventType> for EventType {
@@ -414,6 +540,9 @@ pub enum EmailEventType {
     EmailScheduled,
     #[serde(rename = "email.failed")]
     EmailFailed,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -426,6 +555,9 @@ pub enum ContactEventType {
     ContactUpdated,
     #[serde(rename = "contact.deleted")]
     ContactDeleted,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -434,6 +566,9 @@ pub enum ContactEventType {
 pub enum ContactTopicsEventType {
     #[serde(rename = "contact.topics.updated")]
     ContactTopicsUpdated,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -446,6 +581,9 @@ pub enum DomainEventType {
     DomainUpdated,
     #[serde(rename = "domain.deleted")]
     DomainDeleted,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -456,6 +594,9 @@ pub enum SuppressionEventType {
     SuppressionAdded,
     #[serde(rename = "suppression.removed")]
     SuppressionRemoved,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -468,6 +609,9 @@ pub enum TopicEventType {
     TopicUpdated,
     #[serde(rename = "topic.deleted")]
     TopicDeleted,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[non_exhaustive]
@@ -502,6 +646,9 @@ pub enum InboxEventType {
     InboxDraftSent,
     #[serde(rename = "inbox.draft.deleted")]
     InboxDraftDeleted,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 /// An `inbox.*` event. The shape of `data` depends on the event type.
@@ -574,6 +721,9 @@ pub enum InboxEvent {
         created_at: String,
         data: InboxDraftBody,
     },
+    /// An event type this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -710,6 +860,9 @@ pub enum SuppressionOriginType {
     Bounce,
     Complaint,
     Manual,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -732,6 +885,9 @@ pub enum InboxEventSource {
     Dashboard,
     Agent,
     System,
+    /// A value this version of the SDK does not recognize.
+    #[serde(other)]
+    Unknown,
 }
 
 /// An attachment on an email in an `inbox.*` event.
@@ -937,6 +1093,47 @@ mod test {
     };
 
     use serde_json::json;
+
+    #[test]
+    fn unknown_event_types_are_preserved() {
+        let event_type = try_parse_event_type("\"email.future\"").unwrap();
+        assert!(matches!(
+            event_type,
+            EventType::EmailEventType(EmailEventType::Unknown)
+        ));
+
+        let event_type = try_parse_event_type("\"future.event\"").unwrap();
+        assert!(matches!(event_type, EventType::Unknown));
+        assert_eq!(
+            serde_json::to_value(event_type).unwrap(),
+            serde_json::json!("unknown")
+        );
+        assert_eq!(
+            serde_json::to_value(EventType::EmailEventType(EmailEventType::EmailSent)).unwrap(),
+            serde_json::json!("email.sent")
+        );
+
+        let event = try_parse_event(
+            r#"{"type":"future.event","created_at":"2026-01-01T00:00:00Z","data":{"id":"x"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&event).unwrap(),
+            serde_json::json!({
+                "type": "future.event",
+                "created_at": "2026-01-01T00:00:00Z",
+                "data": { "id": "x" }
+            })
+        );
+
+        let inbox_event: InboxEvent = serde_json::from_value(serde_json::json!({
+            "type": "inbox.future",
+            "created_at": "2026-01-01T00:00:00Z",
+            "data": {}
+        }))
+        .unwrap();
+        assert!(matches!(inbox_event, InboxEvent::Unknown));
+    }
 
     #[test]
     fn serialize_send() {
@@ -2556,13 +2753,13 @@ mod test {
         let selector =
             scraper::Selector::parse("#content > div > div > div > span > a > code").unwrap();
 
-        let expected = EmailEventType::COUNT
-            + ContactEventType::COUNT
-            + ContactTopicsEventType::COUNT
-            + DomainEventType::COUNT
-            + SuppressionEventType::COUNT
-            + TopicEventType::COUNT
-            + InboxEventType::COUNT;
+        let expected = (EmailEventType::COUNT - 1)
+            + (ContactEventType::COUNT - 1)
+            + (ContactTopicsEventType::COUNT - 1)
+            + (DomainEventType::COUNT - 1)
+            + (SuppressionEventType::COUNT - 1)
+            + (TopicEventType::COUNT - 1)
+            + (InboxEventType::COUNT - 1);
         let actual = fragment
             .select(&selector)
             .map(|el| el.inner_html())

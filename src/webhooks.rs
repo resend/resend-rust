@@ -190,6 +190,9 @@ pub mod types {
         Attempting,
         Success,
         Failed,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[must_use]

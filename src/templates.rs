@@ -335,6 +335,9 @@ pub mod types {
     pub enum TemplateEvent {
         Draft,
         Published,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// List of changes to apply to a [`Template`].

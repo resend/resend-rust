@@ -8,6 +8,12 @@ and this project adheres to
 
 ## Unreleased
 
+### Added
+
+- `Unknown` variants and fallbacks for API-value enums, so unrecognized statuses, event types,
+  records, steps and other server values no longer fail deserialization. Unknown event classes are
+  preserved in `Event::Unknown`.
+
 ### Fixed
 
 - Automation responses no longer fail to deserialize when `status` is `draining` or an

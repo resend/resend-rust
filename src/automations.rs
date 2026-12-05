@@ -232,6 +232,9 @@ pub mod types {
             key: String,
             config: AddToSegmentStepConfig,
         },
+        /// A step type this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[must_use]
@@ -376,6 +379,9 @@ pub mod types {
         ConditionNotMet,
         Timeout,
         EventReceived,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -673,6 +679,17 @@ mod test {
                 std::mem::discriminant(&expected)
             );
         }
+    }
+
+    #[test]
+    fn deserialize_unknown_step() {
+        let step: Step = serde_json::from_value(serde_json::json!({
+            "type": "future_step",
+            "key": "future",
+            "config": {}
+        }))
+        .unwrap();
+        assert!(matches!(step, Step::Unknown));
     }
 
     /// Serves one empty list response on a local port and returns the base url together with

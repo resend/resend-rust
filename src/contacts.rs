@@ -1010,6 +1010,9 @@ pub mod types {
         InProgress,
         Completed,
         Failed,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize, Copy)]

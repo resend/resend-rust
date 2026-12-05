@@ -326,6 +326,9 @@ pub mod types {
         /// 'ap-northeast-1'
         #[serde(rename = "ap-northeast-1")]
         ApNorthEast1,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -435,6 +438,9 @@ pub mod types {
     pub enum ProxyStatus {
         Enable,
         Disable,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[non_exhaustive]
@@ -500,6 +506,9 @@ pub mod types {
         TrackingRecord(TrackingRecord),
         #[serde(rename = "TrackingCAA")]
         TrackingCaaRecord(TrackingCaaRecord),
+        /// A record type this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     /// Details of an existing domain.
@@ -543,6 +552,9 @@ pub mod types {
     pub enum DomainCapabilityStatus {
         Enabled,
         Disabled,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -762,6 +774,9 @@ pub mod types {
         Superseded,
         Canceled,
         Failed,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[non_exhaustive]
@@ -771,6 +786,9 @@ pub mod types {
         GracePeriod,
         RecentOwnerActivity,
         PendingScheduledEmails,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
@@ -1033,6 +1051,17 @@ mod test {
                 .is_some_and(|status| matches!(status, DomainRecordStatus::Unknown))
         );
         assert!(statuses.next().is_none());
+    }
+
+    #[test]
+    fn deserialize_unknown_domain_record() {
+        use crate::domains::types::DomainRecord;
+
+        let record: DomainRecord = serde_json::from_value(serde_json::json!({
+            "record": "future_record"
+        }))
+        .expect("unknown domain record deserializes");
+        assert!(matches!(record, DomainRecord::Unknown));
     }
 
     #[test]
