@@ -198,7 +198,8 @@ pub mod types {
         ///
         /// The requested return path cannot be used for Forge.
         ///
-        /// Choose a `custom_return_path` label that has no DNS records yet and differs from the current SES return path.
+        /// Choose a `custom_return_path` label that has no DNS records yet and differs from the
+        /// current SES return path.
         ReturnPathUnavailable,
 
         /// 429 Too Many Requests.
@@ -210,6 +211,16 @@ pub mod types {
         /// Upgrade your plan to remove the daily quota limit or wait
         /// until 24 hours have passed to continue sending.
         DailyQuotaExceeded,
+
+        /// 429 Too Many Requests.
+        ///
+        /// - `daily_quota_exceeded`
+        ///
+        /// You have reached your daily quota of search requests.
+        ///
+        /// Wait for the quota to reset at midnight UTC. To get every email as it changes, use
+        /// webhooks instead of searching.
+        DailySearchQuotaExceeded,
 
         /// 429 Too Many Requests.
         ///
@@ -303,6 +314,7 @@ pub mod types {
                 "missing_required_parameter" => Self::MissingRequiredParameter,
                 "return_path_unavailable" => Self::ReturnPathUnavailable,
                 "daily_quota_exceeded" => Self::DailyQuotaExceeded,
+                "daily_search_quota_exceeded" => Self::DailySearchQuotaExceeded,
                 "monthly_quota_exceeded" => Self::MonthlyQuotaExceeded,
                 "rate_limit_exceeded" => Self::RateLimitExceeded,
                 "application_error" => Self::ApplicationError,
