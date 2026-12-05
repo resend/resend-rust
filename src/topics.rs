@@ -179,6 +179,7 @@ pub mod types {
     #[must_use]
     #[derive(Debug, Default, Clone, Serialize)]
     pub struct UpdateTopicOptions {
+        #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         description: Option<String>,
@@ -236,12 +237,12 @@ pub mod types {
 #[allow(clippy::unwrap_used)]
 #[allow(clippy::needless_return)]
 mod test {
-    use crate::types::Topic;
+    use crate::types::{Topic, TopicVisibility, UpdateTopicOptions};
     #[cfg(not(feature = "blocking"))]
     use crate::{
         list_opts::ListOptions,
         test::{CLIENT, DebugResult},
-        types::{CreateTopicOptions, SubscriptionType, TopicVisibility, UpdateTopicOptions},
+        types::{CreateTopicOptions, SubscriptionType},
     };
 
     #[tokio_shared_rt::test(shared = true)]
@@ -301,5 +302,27 @@ mod test {
 
         let res = serde_json::from_str::<Topic>(topic);
         assert!(res.is_ok());
+    }
+
+    #[test]
+    fn update_topic_options_omits_none_fields() {
+        let partial = UpdateTopicOptions::new()
+            .with_description("Updated description")
+            .with_visibility(TopicVisibility::Private);
+        let value = serde_json::to_value(partial).unwrap();
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "description": "Updated description",
+                "visibility": "private"
+            })
+        );
+
+        let empty = serde_json::to_value(UpdateTopicOptions::new()).unwrap();
+        assert_eq!(empty, serde_json::json!({}));
+
+        let with_name = UpdateTopicOptions::new().with_name("New Name");
+        let value = serde_json::to_value(with_name).unwrap();
+        assert_eq!(value, serde_json::json!({ "name": "New Name" }));
     }
 }
