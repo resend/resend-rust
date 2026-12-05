@@ -32,7 +32,7 @@
 //! ```
 use crate::types::{
     CreateEmailBaseOptions, CreateInboxDraftOptions, ForwardInboxThreadEmailOptions,
-    ReplyInboxThreadEmailOptions, SendInboxDraftOptions,
+    ReplyInboxThreadEmailOptions, SendEventOptions, SendInboxDraftOptions,
 };
 
 /// Wrapper struct for adding an `idempotency_key` header to data `T`.
@@ -64,6 +64,7 @@ idempotent_from!(CreateInboxDraftOptions);
 idempotent_from!(ReplyInboxThreadEmailOptions);
 idempotent_from!(ForwardInboxThreadEmailOptions);
 idempotent_from!(SendInboxDraftOptions);
+idempotent_from!(SendEventOptions);
 
 /// Used to add easy conversion of trait impls to [`Idempotent`].
 pub trait IdempotentTrait<T> {

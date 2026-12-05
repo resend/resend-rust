@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Config, Result,
+    idempotent::Idempotent,
     list_opts::{ListOptions, ListResponse},
     types::{
         BroadcastId, CreateEventOptions, CreateEventResponse, DeleteEventResponse, Domain, EmailId,
@@ -42,10 +43,24 @@ impl EventsSvc {
 
     /// Send a named event to trigger matching automations.
     ///
+    /// Use [`SendEventOptions::with_idempotency_key`] to make retries idempotent. The
+    /// `Idempotency-Key` header is sent with the request, and repeated requests with the same key
+    /// return the first successful response instead of starting duplicate automation runs.
+    ///
     /// <https://resend.com/docs/api-reference/events/send-event>
     #[maybe_async::maybe_async]
-    pub async fn send(&self, opts: SendEventOptions) -> Result<SendEventResponse> {
-        let request = self.0.build(Method::POST, "/events/send");
+    pub async fn send(
+        &self,
+        opts: impl Into<Idempotent<SendEventOptions>>,
+    ) -> Result<SendEventResponse> {
+        let opts: Idempotent<SendEventOptions> = opts.into();
+
+        let mut request = self.0.build(Method::POST, "/events/send");
+
+        if let Some(ref idempotency_key) = opts.idempotency_key {
+            request = request.header("Idempotency-Key", idempotency_key);
+        }
+
         let response = self.0.send(request.json(&opts)).await?;
         let content = response.json::<SendEventResponse>().await?;
 
@@ -119,6 +134,8 @@ pub mod types {
     use serde::{Deserialize, Serialize};
     use serde_json::Value;
 
+    use crate::idempotent::Idempotent;
+
     crate::define_id_type!(EventId);
 
     #[must_use]
@@ -148,6 +165,24 @@ pub mod types {
         #[serde(flatten)]
         pub contact_id_or_email: ContactIdOrEmail,
         pub payload: Value,
+    }
+
+    impl SendEventOptions {
+        /// Adds an `Idempotency-Key` header to the request, so the event starts automation runs
+        /// only once. 1 to 256 characters. Keys are scoped to the event name and the contact. A
+        /// retry with the same key within 24 hours returns the first successful response and starts
+        /// no runs, even if the `payload` changed. A failed request is not stored, so you can retry
+        /// it with the same key. Reusing the key while the first request is still running returns
+        /// a 409.
+        ///
+        /// <https://resend.com/docs/dashboard/automations/trigger#avoid-duplicate-runs>
+        #[inline]
+        pub fn with_idempotency_key(self, idempotency_key: &str) -> Idempotent<Self> {
+            Idempotent {
+                idempotency_key: Some(idempotency_key.to_owned()),
+                data: self,
+            }
+        }
     }
 
     #[must_use]
@@ -866,7 +901,6 @@ pub struct InboxDraftSentBody {
 #[allow(clippy::unwrap_used)]
 #[cfg(test)]
 mod test {
-    use crate::types::SendEventOptions;
     #[cfg(not(feature = "blocking"))]
     use crate::{
         events::{InboxEventType, try_parse_event_type},
@@ -874,6 +908,7 @@ mod test {
         test::{CLIENT, DebugResult},
         types::{CreateContactOptions, CreateEventOptions},
     };
+    use crate::{idempotent::Idempotent, types::SendEventOptions};
     #[cfg(not(feature = "blocking"))]
     use strum::EnumCount;
 
@@ -901,6 +936,29 @@ mod test {
         };
         let res = serde_json::to_string(&opts).unwrap();
         println!("{res}");
+    }
+
+    #[test]
+    fn idempotency_key() {
+        let opts = SendEventOptions {
+            event: "order.created".to_owned(),
+            contact_id_or_email: ContactIdOrEmail::Email("user@example.com".to_owned()),
+            payload: json!({ "order_id": "123" }),
+        };
+
+        let send: Idempotent<SendEventOptions> = opts.clone().into();
+        assert!(send.idempotency_key.is_none());
+
+        let send = opts.with_idempotency_key("order/123");
+        assert_eq!(send.idempotency_key.as_deref(), Some("order/123"));
+        assert_eq!(
+            serde_json::to_value(&send).unwrap(),
+            json!({
+                "event": "order.created",
+                "email": "user@example.com",
+                "payload": { "order_id": "123" }
+            })
+        );
     }
 
     #[tokio_shared_rt::test(shared = true)]
