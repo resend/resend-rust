@@ -43,6 +43,10 @@ impl EventsSvc {
 
     /// Send a named event to trigger matching automations.
     ///
+    /// Use [`SendEventOptions::with_idempotency_key`] to make retries idempotent. The
+    /// `Idempotency-Key` header is sent with the request, and repeated requests with the same key
+    /// return the first successful response instead of starting duplicate automation runs.
+    ///
     /// <https://resend.com/docs/api-reference/events/send-event>
     #[maybe_async::maybe_async]
     pub async fn send(
