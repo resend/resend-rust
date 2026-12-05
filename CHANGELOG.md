@@ -13,6 +13,8 @@ and this project adheres to
 - Domain responses no longer fail to deserialize when `status` is `temporary_failure` or an
   unrecognized value. Domain records also accept unrecognized `status` values as
   `DomainRecordStatus::Unknown`.
+- `UpdateTopicOptions` now omits unset fields, instead of sending `"name": null` and failing
+  partial topic updates with a 422
 
 ## [0.39.0] - 2026-12-01
 
