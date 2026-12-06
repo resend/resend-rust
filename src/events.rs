@@ -1072,12 +1072,12 @@ pub struct InboxDraftSentBody {
 mod test {
     #[cfg(not(feature = "blocking"))]
     use crate::{
-        events::{InboxEventType, try_parse_event_type},
+        events::InboxEventType,
         list_opts::ListOptions,
         test::{CLIENT, DebugResult},
         types::{CreateContactOptions, CreateEventOptions},
     };
-    use crate::{idempotent::Idempotent, types::SendEventOptions};
+    use crate::{events::try_parse_event_type, idempotent::Idempotent, types::SendEventOptions};
     #[cfg(not(feature = "blocking"))]
     use strum::EnumCount;
 
