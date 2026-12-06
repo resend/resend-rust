@@ -169,9 +169,9 @@ pub mod types {
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
     #[serde(rename_all = "kebab-case")]
     pub enum TopicVisibility {
-        /// Only contacts who are opted in to the topic can see it on the unsubscribe page.
-        Public,
         /// All contacts can see the topic on the unsubscribe page.
+        Public,
+        /// Only contacts who are opted in to the topic can see it on the unsubscribe page.
         Private,
     }
 
