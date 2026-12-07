@@ -21,6 +21,12 @@ and this project adheres to
   `Broadcast::segment_id` is exposed as `Option<SegmentId>`.
 - Unset optional fields of automation `send_email` and `wait_for_event` step configs and of
   connections are now omitted from request bodies instead of being sent as `null`.
+- Unset optional contact fields (`CreateContactOptions::audience_id`,
+  `CreateContactPropertyOptions::fallback_value`, and template `Variable::fallback_value`) are now
+  omitted from request bodies instead of being sent as `null`.
+- `contacts.list_contact_segment` no longer includes a trailing slash in its request path.
+- Contacts are now created through the current `POST /contacts` endpoint; `audience_id` is sent in
+  the request body instead of using the deprecated `/audiences/{id}/contacts` path.
 - Automation responses no longer fail to deserialize when `status` is `draining` or an
   unrecognized value, and automation runs accept the `quota_exceeded` and `skipped` statuses.
   `AutomationStatus` and `AutomationRunStatus` gained an `Unknown` variant for values this version

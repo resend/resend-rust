@@ -154,6 +154,7 @@ pub mod types {
         pub key: String,
         #[serde(rename = "type")]
         pub r#type: VariableType,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub fallback_value: Option<serde_json::Value>,
     }
 
@@ -285,7 +286,8 @@ pub mod types {
         /// If `object` type is provided, you must include a fallback.
         #[inline]
         pub fn with_fallback(mut self, fallback: impl Into<serde_json::Value>) -> Self {
-            self.fallback_value = Some(fallback.into());
+            let fallback = fallback.into();
+            self.fallback_value = (!fallback.is_null()).then_some(fallback);
             self
         }
     }
@@ -464,7 +466,7 @@ mod test {
         types::CreateTemplateOptions,
     };
 
-    use crate::types::{Template, Variable};
+    use crate::types::{Template, Variable, VariableType};
 
     #[tokio_shared_rt::test(shared = true)]
     #[serial_test::serial]
@@ -535,6 +537,24 @@ mod test {
         assert!(deleted.is_err());
 
         Ok(())
+    }
+
+    #[test]
+    fn variable_omits_unset_fallback() {
+        let variable = Variable::new("name", VariableType::String);
+        let json = serde_json::to_value(variable).expect("Failed to serialize");
+        assert!(json.get("fallback_value").is_none());
+
+        let variable = Variable::new("name", VariableType::String).with_fallback(None::<String>);
+        let json = serde_json::to_value(variable).expect("Failed to serialize");
+        assert!(json.get("fallback_value").is_none());
+
+        let variable = Variable::new("name", VariableType::String).with_fallback("default");
+        let json = serde_json::to_value(variable).expect("Failed to serialize");
+        assert_eq!(
+            json.get("fallback_value").and_then(|value| value.as_str()),
+            Some("default")
+        );
     }
 
     #[test]
