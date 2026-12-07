@@ -18,7 +18,7 @@ def main [
     }
 
     if (which prism | is-empty) {
-        error make { msg: "Prism is not installed. Install it with: npm install -g @stoplight/prism-cli" }
+        error make { msg: "Prism is not installed. Requires Node.js >= 18.20.1; install it with: npm install -g @stoplight/prism-cli" }
     }
 
     print $"Prism proxy: http://127.0.0.1:($port) -> ($upstream)"
@@ -28,7 +28,7 @@ def main [
     print $"  $env.RESEND_BASE_URL = 'http://127.0.0.1:($port)'"
     print "  cargo test"
     print ""
-    print "Prism only logs contract violations; requests and responses are forwarded unchanged."
+    print "Prism forwards traffic and logs contract violations; it may add diagnostic headers."
     print "Press Ctrl+C to stop Prism."
 
     ^prism proxy $spec $upstream -p $port

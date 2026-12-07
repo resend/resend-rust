@@ -26,7 +26,7 @@ use crate::{
     types::{Contact, ContactChanges, ContactId, CreateContactOptions},
 };
 
-/// `Resend` APIs for `/audiences/:id/contacts` endpoints.
+/// `Resend` APIs for `/contacts` endpoints.
 #[derive(Clone)]
 pub struct ContactsSvc(pub(crate) Arc<Config>);
 

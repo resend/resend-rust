@@ -37,8 +37,14 @@ def main [
         error make { msg: $"Downloaded file does not look like OpenAPI: ($url)" }
     }
 
-    $spec | save --force $spec_path
-    $sha | save --force $commit_path
+    let tmp_spec = $"($spec_path).tmp"
+    let tmp_commit = $"($commit_path).tmp"
+
+    $spec | save --force $tmp_spec
+    $sha | save --force $tmp_commit
+
+    mv --force $tmp_spec $spec_path
+    mv --force $tmp_commit $commit_path
 
     print $"Updated spec/resend.yaml"
     print $"  ($old_sha) -> ($sha)"

@@ -45,10 +45,14 @@ $env.RESEND_API_KEY = "re_..."
 cargo test
 ```
 
+Use a dedicated test account for this. These are live, stateful tests and they can create and
+delete real resources.
+
 Prism forwards requests to the real API, so stateful create/get/list tests still work. It validates
-both requests and responses against the pinned spec, but only logs violations; it does not replace
-requests or responses. The test suite stays green while the Prism terminal shows the contract
-report.
+both requests and responses against the pinned spec, but only logs violations; it does not reject
+or replace traffic (though it may add diagnostic response headers such as `sl-violations`). A
+logged violation does not make the test fail: tests still fail if the SDK rejects a response or an
+assertion fails.
 
 Run the live/stateful suite this way manually or on a schedule. Do not run destructive tests in
 CI without a dedicated test account.
