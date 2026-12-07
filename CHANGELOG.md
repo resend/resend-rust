@@ -16,6 +16,9 @@ and this project adheres to
 
 ### Fixed
 
+- `broadcasts.get()` and `broadcasts.list()` no longer fail to deserialize when `audience_id` is
+  `null`. `Broadcast::audience_id` is now `Option<SegmentId>`, and the replacement
+  `Broadcast::segment_id` is exposed as `Option<SegmentId>`.
 - Unset optional fields of automation `send_email` and `wait_for_event` step configs and of
   connections are now omitted from request bodies instead of being sent as `null`.
 - Automation responses no longer fail to deserialize when `status` is `draining` or an
