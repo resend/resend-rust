@@ -16,6 +16,8 @@ and this project adheres to
 
 ### Fixed
 
+- Unset optional fields of automation `send_email` and `wait_for_event` step configs and of
+  connections are now omitted from request bodies instead of being sent as `null`.
 - Automation responses no longer fail to deserialize when `status` is `draining` or an
   unrecognized value, and automation runs accept the `quota_exceeded` and `skipped` statuses.
   `AutomationStatus` and `AutomationRunStatus` gained an `Unknown` variant for values this version
