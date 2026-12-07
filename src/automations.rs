@@ -247,11 +247,15 @@ pub mod types {
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct SendEmailStepConfig {
         pub template: AutomationTemplate,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub subject: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub from: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub reply_to: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub topic_id: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub variables: Option<Value>,
     }
 
@@ -333,7 +337,9 @@ pub mod types {
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct WaitForEventStepConfig {
         pub event_name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub timeout: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub filter_rule: Option<Value>,
     }
 
@@ -348,6 +354,7 @@ pub mod types {
     pub struct Connection {
         pub from: String,
         pub to: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub r#type: Option<ConnectionType>,
     }
 
@@ -599,6 +606,29 @@ mod test {
         ))
         .unwrap();
         assert!(without.get("topic_id").is_none());
+    }
+
+    #[test]
+    fn unset_optional_fields_are_not_serialized() {
+        use crate::automations::types::{AutomationTemplate, WaitForEventStepConfig};
+
+        let send_email = SendEmailStepConfig::new(AutomationTemplate::new("template-id"));
+        assert_eq!(
+            serde_json::to_value(send_email).unwrap(),
+            serde_json::json!({ "template": { "id": "template-id" } })
+        );
+
+        let wait_for_event: WaitForEventStepConfig =
+            serde_json::from_value(serde_json::json!({ "event_name": "user.created" })).unwrap();
+        assert_eq!(
+            serde_json::to_value(wait_for_event).unwrap(),
+            serde_json::json!({ "event_name": "user.created" })
+        );
+
+        assert_eq!(
+            serde_json::to_value(Connection::new("start", "welcome")).unwrap(),
+            serde_json::json!({ "from": "start", "to": "welcome" })
+        );
     }
 
     #[test]
