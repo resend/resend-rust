@@ -2,7 +2,7 @@
 
 [package]
 name = "resend-rs"
-version = "0.40.0"
+version = "0.41.0"
 edition = "2024"
 
 license = "MIT"
@@ -16,6 +16,7 @@ documentation = "https://docs.rs/resend-rs"
 categories = ["email", "web-programming"]
 keywords = ["email", "resend"]
 description = "Resend's Official Rust SDK."
+exclude = ["spec/**", "scripts/**"]
 
 [features]
 default = ["native-tls"]

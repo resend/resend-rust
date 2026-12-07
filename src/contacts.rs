@@ -26,7 +26,7 @@ use crate::{
     types::{Contact, ContactChanges, ContactId, CreateContactOptions},
 };
 
-/// `Resend` APIs for `/audiences/:id/contacts` endpoints.
+/// `Resend` APIs for `/contacts` endpoints.
 #[derive(Clone)]
 pub struct ContactsSvc(pub(crate) Arc<Config>);
 
@@ -36,12 +36,7 @@ impl ContactsSvc {
     /// <https://resend.com/docs/api-reference/contacts/create-contact>
     #[maybe_async::maybe_async]
     pub async fn create(&self, contact: CreateContactOptions) -> Result<ContactId> {
-        let path = contact.audience_id.as_ref().map_or_else(
-            || "/contacts".to_string(),
-            |audience_id| format!("/audiences/{audience_id}/contacts"),
-        );
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build(Method::POST, "/contacts");
         let response = self.0.send(request.json(&contact)).await?;
         let content = response.json::<types::CreateContactResponse>().await?;
 
@@ -199,7 +194,7 @@ impl ContactsSvc {
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<Segment>> {
         let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/segments/");
+        let path = format!("/contacts/{contact_id_or_email}/segments");
 
         let request = self.0.build(Method::GET, &path).query(&list_opts);
         let response = self.0.send(request).await?;
@@ -437,6 +432,7 @@ pub mod types {
         email: String,
 
         /// The Audience ID.
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) audience_id: Option<String>,
 
         /// First name of the contact.
@@ -728,6 +724,7 @@ pub mod types {
         key: String,
         #[serde(rename = "type")]
         r#type: PropertyType,
+        #[serde(skip_serializing_if = "Option::is_none")]
         fallback_value: Option<serde_json::Value>,
     }
 
@@ -746,7 +743,8 @@ pub mod types {
         /// The default value to use when the property is not set for a contact. Must match the
         /// type specified in the `r#type` field.
         pub fn with_fallback(mut self, fallback: impl Into<serde_json::Value>) -> Self {
-            self.fallback_value = Some(fallback.into());
+            let fallback = fallback.into();
+            self.fallback_value = (!fallback.is_null()).then_some(fallback);
             self
         }
     }
@@ -785,7 +783,8 @@ pub mod types {
         /// The default value to use when the property is not set for a contact. Must match the
         /// type of the property.
         pub fn with_fallback(mut self, fallback: impl Into<serde_json::Value>) -> Self {
-            self.fallback_value = Some(fallback.into());
+            let fallback = fallback.into();
+            self.fallback_value = (!fallback.is_null()).then_some(fallback);
             self
         }
     }
@@ -1485,6 +1484,35 @@ mod test {
 
     #[test]
     #[allow(clippy::indexing_slicing)]
+    fn unset_optional_fields_are_omitted() {
+        use crate::types::{CreateContactPropertyOptions, PropertyType};
+
+        let contact = CreateContactOptions::new("test@example.com");
+        let json = serde_json::to_value(contact).expect("Failed to serialize");
+        assert!(json.get("audience_id").is_none());
+
+        let contact =
+            CreateContactOptions::new("test@example.com").with_audience_id("audience_123");
+        let json = serde_json::to_value(contact).expect("Failed to serialize");
+        assert_eq!(json["audience_id"], "audience_123");
+
+        let property = CreateContactPropertyOptions::new("key", PropertyType::String);
+        let json = serde_json::to_value(property).expect("Failed to serialize");
+        assert!(json.get("fallback_value").is_none());
+
+        let property = CreateContactPropertyOptions::new("key", PropertyType::String)
+            .with_fallback(None::<String>);
+        let json = serde_json::to_value(property).expect("Failed to serialize");
+        assert!(json.get("fallback_value").is_none());
+
+        let property =
+            CreateContactPropertyOptions::new("key", PropertyType::String).with_fallback("default");
+        let json = serde_json::to_value(property).expect("Failed to serialize");
+        assert_eq!(json["fallback_value"], "default");
+    }
+
+    #[test]
+    #[allow(clippy::indexing_slicing)]
     fn serialize_create_contact_property_values() {
         let properties = HashMap::from([
             ("company".to_owned(), serde_json::json!("Acme Corp")),
@@ -1528,6 +1556,130 @@ mod test {
                 "vip": true,
                 "nickname": null,
             })
+        );
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    fn serve_once(body: &'static str) -> (String, std::thread::JoinHandle<(String, String)>) {
+        use std::io::{BufRead, BufReader, Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+
+            let mut request_line = String::new();
+            let _ = reader.read_line(&mut request_line).unwrap();
+
+            let mut content_length = 0;
+            loop {
+                let mut header = String::new();
+                let _ = reader.read_line(&mut header).unwrap();
+                if header == "\r\n" || header.is_empty() {
+                    break;
+                }
+                let header = header.to_ascii_lowercase();
+                if let Some(value) = header.strip_prefix("content-length:") {
+                    content_length = value.trim().parse().unwrap();
+                }
+            }
+
+            let mut request_body = vec![0; content_length];
+            reader.read_exact(&mut request_body).unwrap();
+
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+
+            let request_line = request_line
+                .split_whitespace()
+                .take(2)
+                .collect::<Vec<_>>()
+                .join(" ");
+
+            (request_line, String::from_utf8(request_body).unwrap())
+        });
+
+        (base_url, handle)
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn create_contact_uses_contacts_route_with_audience_id() {
+        let (base_url, handle) = serve_once(r#"{"id":"00000000-0000-0000-0000-000000000000"}"#);
+        let resend = crate::Resend::with_config(
+            crate::Config::builder("re_test")
+                .base_url(base_url.parse().unwrap())
+                .build(),
+        );
+
+        let contact =
+            CreateContactOptions::new("test@example.com").with_audience_id("audience_123");
+        let _id = resend
+            .contacts
+            .create(contact)
+            .await
+            .expect("create request succeeds");
+
+        let (request_line, request_body) = handle.join().unwrap();
+        assert_eq!(request_line, "POST /contacts");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&request_body)
+                .unwrap()
+                .get("audience_id")
+                .and_then(|value| value.as_str()),
+            Some("audience_123")
+        );
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn list_contact_segment_path_has_no_trailing_slash() {
+        let (base_url, handle) = serve_once(r#"{"object":"list","has_more":false,"data":[]}"#);
+        let resend = crate::Resend::with_config(
+            crate::Config::builder("re_test")
+                .base_url(base_url.parse().unwrap())
+                .build(),
+        );
+
+        let result = resend
+            .contacts
+            .list_contact_segment("contact_123", ListOptions::default())
+            .await
+            .expect("list request succeeds");
+        assert!(result.is_empty());
+
+        let (request_line, _) = handle.join().unwrap();
+        assert_eq!(request_line, "GET /contacts/contact_123/segments");
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn update_contact_topics_sends_topics_as_array() {
+        let (base_url, handle) = serve_once(r#"{"id":"00000000-0000-0000-0000-000000000000"}"#);
+        let resend = crate::Resend::with_config(
+            crate::Config::builder("re_test")
+                .base_url(base_url.parse().unwrap())
+                .build(),
+        );
+
+        let topic = UpdateContactTopicOptions::new("topic_123", SubscriptionType::OptIn);
+        let _response = resend
+            .contacts
+            .update_contact_topics("contact_123", vec![topic])
+            .await
+            .expect("update request succeeds");
+
+        let (request_line, request_body) = handle.join().unwrap();
+        assert_eq!(request_line, "PATCH /contacts/contact_123/topics");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&request_body).unwrap(),
+            serde_json::json!([{ "id": "topic_123", "subscription": "opt_in" }])
         );
     }
 }

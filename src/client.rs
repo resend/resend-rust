@@ -39,7 +39,7 @@ pub struct Resend {
     pub api_keys: ApiKeysSvc,
     /// `Resend` APIs for `/audiences` endpoints.
     pub segments: SegmentsSvc,
-    /// `Resend` APIs for `/audiences/:id/contacts` endpoints.
+    /// `Resend` APIs for `/contacts` endpoints.
     pub contacts: ContactsSvc,
     /// `Resend` APIs for `/domains` endpoints.
     pub domains: DomainsSvc,
