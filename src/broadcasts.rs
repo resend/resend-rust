@@ -409,6 +409,8 @@ pub mod types {
         pub name: String,
         /// Deprecated by the API in favor of segments; `None` when the broadcast has none.
         pub audience_id: Option<SegmentId>,
+        /// The segment this broadcast will be sent to; `None` when the broadcast has none.
+        pub segment_id: Option<SegmentId>,
         pub status: String,
         pub created_at: String,
         pub scheduled_at: Option<String>,
@@ -802,8 +804,33 @@ mod test {
 }"#;
 
         let parsed = serde_json::from_str::<Broadcast>(data).expect("Parsing failed");
+        assert!(parsed.audience_id.is_none());
+        assert!(parsed.segment_id.is_none());
         let value = serde_json::to_value(parsed).expect("Serializing failed");
         assert!(value["audience_id"].is_null());
+        assert!(value["segment_id"].is_null());
+    }
+
+    #[test]
+    fn parse_broadcast_segment_id_test() {
+        let data = r#"{
+    "object": "broadcast",
+    "id": "498ee8e4-7aa2-4eb5-9f04-4194848049d1",
+    "name": "Untitled",
+    "audience_id": null,
+    "segment_id": "fd644f07-a05a-467e-9bae-23bb7c35766a",
+    "status": "draft",
+    "created_at": "2024-12-18 18:05:09.905933+00",
+    "scheduled_at": null,
+    "sent_at": null
+}"#;
+
+        let parsed = serde_json::from_str::<Broadcast>(data).expect("Parsing failed");
+        assert!(parsed.audience_id.is_none());
+        assert_eq!(
+            parsed.segment_id.as_ref().map(ToString::to_string),
+            Some("fd644f07-a05a-467e-9bae-23bb7c35766a".to_owned())
+        );
     }
 
     #[test]
