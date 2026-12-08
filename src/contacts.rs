@@ -766,7 +766,8 @@ pub mod types {
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct ContactPropertyResponse {
-        pub value: String,
+        /// Value of the property: a string or a number, depending on the `r#type` field.
+        pub value: serde_json::Value,
         #[serde(rename = "type")]
         pub r#type: PropertyType,
     }
@@ -1392,6 +1393,31 @@ mod test {
 
         let res = serde_json::from_str::<Contact>(contact);
         assert!(res.is_ok());
+    }
+
+    #[test]
+    #[allow(clippy::indexing_slicing)]
+    fn deserialize_number_property_value() {
+        let contact = r#"{
+        "object": "contact",
+        "id": "e169aa45-1ecf-4183-9955-b1499d5701d3",
+        "email": "steve.wozniak@gmail.com",
+        "first_name": null,
+        "last_name": null,
+        "created_at": "2026-10-06 23:47:56.678+00",
+        "unsubscribed": false,
+        "properties": {
+          "age": {
+            "value": 42,
+            "type": "number"
+          }
+        }
+      }"#;
+
+        let contact = serde_json::from_str::<Contact>(contact).expect("Failed to deserialize");
+        let json = serde_json::to_value(&contact).expect("Failed to serialize");
+
+        assert_eq!(json["properties"]["age"]["value"], 42);
     }
 
     #[test]
