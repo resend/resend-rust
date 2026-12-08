@@ -26,6 +26,8 @@ and this project adheres to
 
 ### Fixed
 
+- `webhooks.get()` and `webhooks.list()` no longer fail to deserialize when `events` is `null`;
+  `Webhook::events` is empty in that case.
 - `broadcasts.get()` and `broadcasts.list()` no longer fail to deserialize when `audience_id` is
   `null`. `Broadcast::audience_id` is now `Option<SegmentId>`, and the replacement
   `Broadcast::segment_id` is exposed as `Option<SegmentId>`.

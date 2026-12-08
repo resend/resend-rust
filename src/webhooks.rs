@@ -291,8 +291,16 @@ pub mod types {
         pub created_at: String,
         pub status: String,
         pub endpoint: String,
-        #[serde(default)]
+        #[serde(default, deserialize_with = "nullable_events")]
         pub events: Vec<EventType>,
+    }
+
+    /// Deserializes an `array | null` events field, treating `null` as an empty list.
+    fn nullable_events<'de, D>(deserializer: D) -> Result<Vec<EventType>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        Ok(Option::<Vec<EventType>>::deserialize(deserializer)?.unwrap_or_default())
     }
 
     #[derive(Debug, Clone, Copy, Serialize)]
@@ -443,6 +451,22 @@ mod test {
 
         let res = serde_json::from_str::<Webhook>(webhook);
         assert!(res.is_ok());
+    }
+
+    #[test]
+    fn deserialize_webhook_null_events() -> serde_json::Result<()> {
+        let webhook = r#"{
+  "object": "webhook",
+  "id": "4dd369bc-aa82-4ff3-97de-514ae3000ee0",
+  "created_at": "2023-08-22 15:28:00+00",
+  "status": "enabled",
+  "endpoint": "https://webhook.example.com/handler",
+  "events": null
+}"#;
+
+        let webhook = serde_json::from_str::<Webhook>(webhook)?;
+        assert!(webhook.events.is_empty());
+        Ok(())
     }
 
     #[test]
