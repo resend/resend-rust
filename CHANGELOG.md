@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-<!--## Unreleased-->
+## Unreleased
+
+### Fixed
+
+- `emails.get_attachment()`, `emails.list_attachments()`, `receiving.get_attachment()` and
+  `receiving.list_attachments()` no longer fail to deserialize when `content_disposition` is `null`.
+  `Attachment::content_disposition` is now `Option<ContentDisposition>`.
 
 ## [0.41.0] - 2026-12-07
 

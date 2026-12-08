@@ -668,7 +668,7 @@ pub mod types {
         pub filename: Option<String>,
         pub size: u32,
         pub content_type: String,
-        pub content_disposition: ContentDisposition,
+        pub content_disposition: Option<ContentDisposition>,
         pub content_id: Option<String>,
         pub download_url: String,
         pub expires_at: String,
@@ -1464,6 +1464,29 @@ mod test {
 
         let email = serde_json::from_str::<Email>(email).expect("Parsing failed");
         assert_eq!(email.last_event, crate::types::EmailEvent::Suppressed);
+    }
+
+    #[test]
+    fn deserialize_null_content_disposition_test() {
+        let attachment = r#"{
+            "object": "attachment",
+            "id": "2a0c9ce0-3112-4728-976e-47ddcd16a318",
+            "filename": "avatar.png",
+            "size": 4096,
+            "content_type": "image/png",
+            "content_disposition": null,
+            "content_id": null,
+            "download_url": "https://inbound-cdn.resend.com/avatar.png",
+            "expires_at": "2025-10-17T14:29:41.521Z"
+        }"#;
+
+        let attachment =
+            serde_json::from_str::<crate::types::Attachment>(attachment).expect("Parsing failed");
+        let json = serde_json::to_value(attachment).expect("Serialization failed");
+        assert_eq!(
+            json.get("content_disposition"),
+            Some(&serde_json::Value::Null)
+        );
     }
 
     #[test]
