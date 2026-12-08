@@ -13,6 +13,8 @@ and this project adheres to
 - `emails.get_attachment()`, `emails.list_attachments()`, `receiving.get_attachment()` and
   `receiving.list_attachments()` no longer fail to deserialize when `content_disposition` is `null`.
   `Attachment::content_disposition` is now `Option<ContentDisposition>`.
+- Fetching a contact with a `number` property no longer fails to deserialize.
+  `ContactPropertyResponse::value` is now a `serde_json::Value` instead of a `String` (breaking).
 
 ## [0.41.0] - 2026-12-07
 
