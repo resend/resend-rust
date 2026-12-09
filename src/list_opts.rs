@@ -38,9 +38,9 @@ impl AfterPagination for ListAfter {}
 ///
 /// ## Fetching every item
 ///
-/// From March 9, 2027 the API keys, broadcasts, domains, segments and segment contacts list
-/// endpoints require a `limit`. To fetch every item, use their `list_all` methods, which follow
-/// the pagination cursors for you:
+/// From March 9, 2027, the API keys, broadcasts, domains, segments and segment contacts list
+/// endpoints return only the first 100 items when no `limit` is set (check `has_more`). To fetch
+/// every item, use their `list_all` methods, which follow the pagination cursors for you:
 ///
 /// ```rust,no_run
 /// # use resend_rs::{Resend, Result, list_opts::ListOptions};

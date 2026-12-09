@@ -51,10 +51,8 @@ impl BroadcastsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// **Deprecated without a limit:** Calling broadcasts list without `limit` is deprecated.
-    /// From March 9, 2027 the API requires `limit` and returns an error without it. Pass `limit`
-    /// (1-100) with [`ListOptions::with_limit`], or use [`Self::list_all`] to fetch every item.
-    /// See <https://resend.com/docs/api-reference/pagination>
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items. Use
+    /// [`Self::list_all`] to fetch every item.
     ///
     /// <https://resend.com/docs/api-reference/broadcasts/list-broadcasts>
     #[maybe_async::maybe_async]
