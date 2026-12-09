@@ -93,6 +93,11 @@ impl DomainsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
+    /// **Deprecated without a limit:** Calling domains list without `limit` is deprecated. From
+    /// March 9, 2027 the API requires `limit` and returns an error without it. Pass `limit`
+    /// (1-100) with [`ListOptions::with_limit`], or use [`Self::list_all`] to fetch every item.
+    /// See <https://resend.com/docs/api-reference/pagination>
+    ///
     /// <https://resend.com/docs/api-reference/domains/list-domains>
     #[maybe_async::maybe_async]
     pub async fn list<T>(&self, list_opts: ListOptions<T>) -> Result<ListResponse<Domain>> {
@@ -101,6 +106,16 @@ impl DomainsSvc {
         let content = response.json::<ListResponse<Domain>>().await?;
 
         Ok(content)
+    }
+
+    /// Retrieves every domain, following pagination cursors until there are no more pages.
+    ///
+    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
+    ///
+    /// <https://resend.com/docs/api-reference/domains/list-domains>
+    #[maybe_async::maybe_async]
+    pub async fn list_all(&self, list_opts: ListOptions) -> Result<Vec<Domain>> {
+        crate::list_opts::list_all(&self.0, "/domains", list_opts).await
     }
 
     /// Removes an existing domain.

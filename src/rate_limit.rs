@@ -48,7 +48,7 @@ impl Default for RetryOptions {
 ///  let resend = Resend::default();
 ///
 ///  let retry_opts = RetryOptions::default();
-///  let response = send_with_retry_opts(|| resend.api_keys.list(ListOptions::default()), &retry_opts).await;
+///  let response = send_with_retry_opts(|| resend.api_keys.list(ListOptions::default().with_limit(10)), &retry_opts).await;
 ///  assert!(response.is_ok());
 ///
 ///  Ok(())
@@ -165,7 +165,7 @@ pub async fn send_with_retry<A: Future<Output = Result<B>> + Send, B: Send>(
 /// async fn main() -> Result<()> {
 ///   let resend = Resend::default();
 ///
-///   let response = retry!(resend.api_keys.list(ListOptions::default()));
+///   let response = retry!(resend.api_keys.list(ListOptions::default().with_limit(10)));
 ///   assert!(response.is_ok());
 ///
 ///   Ok(())
@@ -195,7 +195,7 @@ macro_rules! retry {
 ///   let resend = Resend::default();
 ///
 ///   let retry_opts = RetryOptions::default();
-///   let response = retry_opts!(resend.api_keys.list(ListOptions::default()), retry_opts);
+///   let response = retry_opts!(resend.api_keys.list(ListOptions::default().with_limit(10)), retry_opts);
 ///   assert!(response.is_ok());
 ///
 ///   Ok(())

@@ -30,6 +30,11 @@ impl ApiKeysSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
+    /// **Deprecated without a limit:** Calling API keys list without `limit` is deprecated. From
+    /// March 9, 2027 the API requires `limit` and returns an error without it. Pass `limit`
+    /// (1-100) with [`ListOptions::with_limit`], or use [`Self::list_all`] to fetch every item.
+    /// See <https://resend.com/docs/api-reference/pagination>
+    ///
     /// <https://resend.com/docs/api-reference/api-keys/list-api-keys>
     #[maybe_async::maybe_async]
     pub async fn list<T>(&self, list_opts: ListOptions<T>) -> Result<ListResponse<ApiKey>> {
@@ -38,6 +43,24 @@ impl ApiKeysSvc {
         let content = response.json::<ListResponse<ApiKey>>().await?;
 
         Ok(content)
+    }
+
+    /// Retrieve every API key, following pagination cursors until there are no more pages.
+    ///
+    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
+    ///
+    /// ```rust,no_run
+    /// # use resend_rs::{Resend, Result, list_opts::ListOptions};
+    /// # async fn run(resend: Resend) -> Result<()> {
+    /// let api_keys = resend.api_keys.list_all(ListOptions::default()).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// <https://resend.com/docs/api-reference/api-keys/list-api-keys>
+    #[maybe_async::maybe_async]
+    pub async fn list_all(&self, list_opts: ListOptions) -> Result<Vec<ApiKey>> {
+        crate::list_opts::list_all(&self.0, "/api-keys", list_opts).await
     }
 
     /// Updates an existing API key.
