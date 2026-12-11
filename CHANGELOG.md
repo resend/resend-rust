@@ -8,15 +8,12 @@ and this project adheres to
 
 ## Unreleased
 
-### Added
+### Changed
 
-- `api_keys.list_all()`, `broadcasts.list_all()`, `domains.list_all()`, `segments.list_all()` and
-  `segments.list_all_contacts()`, which fetch every item by following the pagination cursors
-  (`limit` defaults to 100 per page).
 - Note: from March 9, 2027, `api_keys.list()`, `broadcasts.list()`, `domains.list()`,
   `segments.list()` and `segments.list_contacts()` called without a `limit` return only the first
-  100 items (check `has_more`) instead of every item. Use the `list_all` methods to fetch every
-  item. See <https://resend.com/docs/api-reference/pagination>
+  100 items (check `has_more`) instead of every item. Pass a `limit` and page with `after`. See
+  <https://resend.com/docs/api-reference/pagination>
 
 ### Fixed
 

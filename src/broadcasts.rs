@@ -51,8 +51,8 @@ impl BroadcastsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// Note: from March 9, 2027, without a limit this returns only the first 100 items. Use
-    /// [`Self::list_all`] to fetch every item.
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/broadcasts/list-broadcasts>
     #[maybe_async::maybe_async]
@@ -62,16 +62,6 @@ impl BroadcastsSvc {
         let content = response.json::<ListResponse<Broadcast>>().await?;
 
         Ok(content)
-    }
-
-    /// Retrieve every broadcast, following pagination cursors until there are no more pages.
-    ///
-    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
-    ///
-    /// <https://resend.com/docs/api-reference/broadcasts/list-broadcasts>
-    #[maybe_async::maybe_async]
-    pub async fn list_all(&self, list_opts: ListOptions) -> Result<Vec<Broadcast>> {
-        crate::list_opts::list_all(&self.0, "/broadcasts", list_opts).await
     }
 
     /// Retrieve a single broadcast.

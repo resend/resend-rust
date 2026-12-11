@@ -93,8 +93,8 @@ impl DomainsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// Note: from March 9, 2027, without a limit this returns only the first 100 items. Use
-    /// [`Self::list_all`] to fetch every item.
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/domains/list-domains>
     #[maybe_async::maybe_async]
@@ -104,16 +104,6 @@ impl DomainsSvc {
         let content = response.json::<ListResponse<Domain>>().await?;
 
         Ok(content)
-    }
-
-    /// Retrieves every domain, following pagination cursors until there are no more pages.
-    ///
-    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
-    ///
-    /// <https://resend.com/docs/api-reference/domains/list-domains>
-    #[maybe_async::maybe_async]
-    pub async fn list_all(&self, list_opts: ListOptions) -> Result<Vec<Domain>> {
-        crate::list_opts::list_all(&self.0, "/domains", list_opts).await
     }
 
     /// Removes an existing domain.

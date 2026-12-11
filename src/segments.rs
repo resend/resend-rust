@@ -84,8 +84,8 @@ impl SegmentsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// Note: from March 9, 2027, without a limit this returns only the first 100 items. Use
-    /// [`Self::list_all`] to fetch every item.
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/segments/list-segments>
     #[maybe_async::maybe_async]
@@ -97,22 +97,12 @@ impl SegmentsSvc {
         Ok(content)
     }
 
-    /// Retrieve every segment, following pagination cursors until there are no more pages.
-    ///
-    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
-    ///
-    /// <https://resend.com/docs/api-reference/segments/list-segments>
-    #[maybe_async::maybe_async]
-    pub async fn list_all(&self, list_opts: ListOptions) -> Result<Vec<Segment>> {
-        crate::list_opts::list_all(&self.0, "/segments", list_opts).await
-    }
-
     /// Retrieve a list of contacts in a segment.
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// Note: from March 9, 2027, without a limit this returns only the first 100 items. Use
-    /// [`Self::list_all_contacts`] to fetch every item.
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/segments/list-segment-contacts>
     #[maybe_async::maybe_async]
@@ -128,23 +118,6 @@ impl SegmentsSvc {
         let content = response.json::<ListResponse<Contact>>().await?;
 
         Ok(content)
-    }
-
-    /// Retrieve every contact in a segment, following pagination cursors until there are no
-    /// more pages.
-    ///
-    /// Pages are requested with the limit set in `list_opts`, or 100 if none is set.
-    ///
-    /// <https://resend.com/docs/api-reference/segments/list-segment-contacts>
-    #[maybe_async::maybe_async]
-    pub async fn list_all_contacts(
-        &self,
-        segment_id: &str,
-        list_opts: ListOptions,
-    ) -> Result<Vec<Contact>> {
-        let path = format!("/segments/{segment_id}/contacts");
-
-        crate::list_opts::list_all(&self.0, &path, list_opts).await
     }
 }
 
