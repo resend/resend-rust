@@ -154,10 +154,11 @@ pub mod types {
         CreateDomainClaimOptions, CreateDomainOptions, DkimRecordType, Domain, DomainCapabilities,
         DomainCapabilityStatus, DomainChanges, DomainClaim, DomainClaimBlockedReason,
         DomainClaimId, DomainClaimRecord, DomainClaimRecordType, DomainClaimStatus,
-        DomainDkimRecord, DomainId, DomainRecord, DomainRecordStatus, DomainSpfRecord,
-        DomainStatus, EnableForgeOptions, ProxyStatus, ReceivingRecord, ReceivingRecordType,
-        Region, SpfRecordType, Tls, UpdateDomainResponse, VerifyDomainOptions,
-        VerifyDomainResponse, VerifyDomainScope,
+        DomainConnectLink, DomainConnectLinkPurpose, DomainDkimRecord, DomainId, DomainRecord,
+        DomainRecordStatus, DomainSpfRecord, DomainStatus, EnableForgeOptions,
+        GetDomainConnectLinkResponse, ProxyStatus, ReceivingRecord, ReceivingRecordType, Region,
+        SpfRecordType, Tls, UpdateDomainResponse, VerifyDomainOptions, VerifyDomainResponse,
+        VerifyDomainScope,
     };
     pub use super::emails::types::{
         Attachment, CancelScheduleResponse, ContentDisposition, ContentOrPath, CreateAttachment,
