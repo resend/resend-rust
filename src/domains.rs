@@ -9,7 +9,7 @@ use crate::{
     list_opts::{ListOptions, ListResponse},
     types::{
         CreateDomainClaimOptions, CreateDomainOptions, Domain, DomainChanges, DomainClaim,
-        EnableForgeOptions, VerifyDomainOptions,
+        EnableForgeOptions, GetDomainConnectLinkResponse, VerifyDomainOptions,
     },
 };
 
@@ -67,6 +67,21 @@ impl DomainsSvc {
         }
         let response = self.0.send(request).await?;
         let content = response.json::<VerifyDomainResponse>().await?;
+
+        Ok(content)
+    }
+
+    /// Retrieves the Domain Connect links that set up the domain's DNS records at its DNS
+    /// provider.
+    ///
+    /// <https://resend.com/docs/api-reference/domains/get-domain-connect-link>
+    #[maybe_async::maybe_async]
+    pub async fn get_connect_link(&self, domain_id: &str) -> Result<GetDomainConnectLinkResponse> {
+        let path = format!("/domains/{domain_id}/connect-link");
+
+        let request = self.0.build(Method::GET, &path);
+        let response = self.0.send(request).await?;
+        let content = response.json::<GetDomainConnectLinkResponse>().await?;
 
         Ok(content)
     }
@@ -564,6 +579,94 @@ pub mod types {
         pub id: DomainId,
     }
 
+    /// Domain Connect links for a [`Domain`].
+    #[must_use]
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    #[serde(
+        try_from = "RawGetDomainConnectLinkResponse",
+        into = "RawGetDomainConnectLinkResponse"
+    )]
+    pub enum GetDomainConnectLinkResponse {
+        /// The domain's DNS provider supports Domain Connect.
+        Supported {
+            /// The name of the DNS provider (e.g. `cloudflare`).
+            dns_provider: String,
+            /// The links that apply the domain's DNS records at the DNS provider.
+            links: Vec<DomainConnectLink>,
+        },
+        /// The domain's DNS provider does not support Domain Connect.
+        Unsupported,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    struct RawGetDomainConnectLinkResponse {
+        supported: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        dns_provider: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        links: Option<Vec<DomainConnectLink>>,
+    }
+
+    impl TryFrom<RawGetDomainConnectLinkResponse> for GetDomainConnectLinkResponse {
+        type Error = &'static str;
+
+        fn try_from(raw: RawGetDomainConnectLinkResponse) -> Result<Self, Self::Error> {
+            if !raw.supported {
+                return Ok(Self::Unsupported);
+            }
+
+            match (raw.dns_provider, raw.links) {
+                (Some(dns_provider), Some(links)) => Ok(Self::Supported {
+                    dns_provider,
+                    links,
+                }),
+                _ => Err("a supported connect link requires `dns_provider` and `links`"),
+            }
+        }
+    }
+
+    impl From<GetDomainConnectLinkResponse> for RawGetDomainConnectLinkResponse {
+        fn from(response: GetDomainConnectLinkResponse) -> Self {
+            match response {
+                GetDomainConnectLinkResponse::Supported {
+                    dns_provider,
+                    links,
+                } => Self {
+                    supported: true,
+                    dns_provider: Some(dns_provider),
+                    links: Some(links),
+                },
+                GetDomainConnectLinkResponse::Unsupported => Self {
+                    supported: false,
+                    dns_provider: None,
+                    links: None,
+                },
+            }
+        }
+    }
+
+    /// A Domain Connect link for a [`Domain`].
+    #[must_use]
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    pub struct DomainConnectLink {
+        /// Which of the domain's records the link sets up.
+        pub purpose: DomainConnectLinkPurpose,
+        /// The URL that opens the DNS provider's Domain Connect flow.
+        pub url: String,
+    }
+
+    /// The records a [`DomainConnectLink`] sets up.
+    #[non_exhaustive]
+    #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum DomainConnectLinkPurpose {
+        Mail,
+        Tracking,
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
+    }
+
     /// Record scope for [`VerifyDomainOptions`].
     #[derive(Debug, Copy, Clone, Serialize)]
     #[serde(rename_all = "snake_case")]
@@ -856,6 +959,9 @@ mod test {
         // Get
         let domain = resend.domains.get(&domain.id).await?;
 
+        // Get connect link
+        let _connect_link = resend.domains.get_connect_link(&domain.id).await?;
+
         // Update
         let updates = DomainChanges::new()
             .with_open_tracking(false)
@@ -1062,6 +1168,74 @@ mod test {
         }))
         .expect("unknown domain record deserializes");
         assert!(matches!(record, DomainRecord::Unknown));
+    }
+
+    #[test]
+    fn deserialize_supported_connect_link() {
+        use crate::domains::types::{DomainConnectLinkPurpose, GetDomainConnectLinkResponse};
+
+        let response: GetDomainConnectLinkResponse = serde_json::from_value(serde_json::json!({
+            "object": "connect_link",
+            "supported": true,
+            "dns_provider": "cloudflare",
+            "links": [
+                {
+                    "purpose": "mail",
+                    "url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/mail-send-and-receive-hybrid/apply?domain=example.com"
+                },
+                {
+                    "purpose": "tracking",
+                    "url": "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/tracking/apply?domain=example.com"
+                }
+            ]
+        }))
+        .expect("supported connect link deserializes");
+
+        let GetDomainConnectLinkResponse::Supported {
+            dns_provider,
+            links,
+        } = response
+        else {
+            panic!("expected a supported connect link, got {response:?}");
+        };
+        assert_eq!(dns_provider, "cloudflare");
+        let purposes = links.iter().map(|link| link.purpose).collect::<Vec<_>>();
+        assert!(matches!(
+            purposes.as_slice(),
+            [
+                DomainConnectLinkPurpose::Mail,
+                DomainConnectLinkPurpose::Tracking
+            ]
+        ));
+    }
+
+    #[test]
+    fn deserialize_unsupported_connect_link() {
+        use crate::domains::types::GetDomainConnectLinkResponse;
+
+        let response: GetDomainConnectLinkResponse = serde_json::from_value(serde_json::json!({
+            "object": "connect_link",
+            "supported": false
+        }))
+        .expect("unsupported connect link deserializes");
+
+        assert!(matches!(
+            response,
+            GetDomainConnectLinkResponse::Unsupported
+        ));
+    }
+
+    #[test]
+    fn reject_supported_connect_link_without_links() {
+        use crate::domains::types::GetDomainConnectLinkResponse;
+
+        let response = serde_json::from_value::<GetDomainConnectLinkResponse>(serde_json::json!({
+            "object": "connect_link",
+            "supported": true,
+            "dns_provider": "cloudflare"
+        }));
+
+        assert!(response.is_err());
     }
 
     #[test]

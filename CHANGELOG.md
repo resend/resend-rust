@@ -6,10 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+<!--## Unreleased-->
+
+## [0.41.1] - 2026-12-12
+
+### Added
+
+- `domains.get_connect_link()` for retrieving Domain Connect links that set up a domain's DNS
+  records at its DNS provider. The new `GetDomainConnectLinkResponse`, `DomainConnectLink` and
+  `DomainConnectLinkPurpose` types describe supported, unsupported and unknown results.
 
 ### Fixed
 
+- Broadcast recipient responses now accept the capitalized `bounce_type` values returned by the
+  API (`Permanent`, `Transient` and `Undetermined`). Lowercase values are still accepted, and
+  `ListRecipientsOptions` continues to serialize the lowercase query filter values.
 - `emails.get_attachment()`, `emails.list_attachments()`, `receiving.get_attachment()` and
   `receiving.list_attachments()` no longer fail to deserialize when `content_disposition` is `null`.
   `Attachment::content_disposition` is now `Option<ContentDisposition>`.
@@ -837,6 +848,7 @@ Disabled `reqwest`'s default features and enabled `rustls-tls`.
 
 Initial release.
 
+[0.41.1]: https://crates.io/crates/resend-rs/0.41.1
 [0.41.0]: https://crates.io/crates/resend-rs/0.41.0
 [0.40.0]: https://crates.io/crates/resend-rs/0.40.0
 [0.39.0]: https://crates.io/crates/resend-rs/0.39.0
