@@ -466,14 +466,42 @@ pub mod types {
     #[non_exhaustive]
     #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone, Copy)]
     #[must_use]
-    #[serde(rename_all = "snake_case")]
+    #[serde(rename_all = "PascalCase")]
     pub enum BroadcastRecipientBounceType {
+        #[serde(alias = "permanent")]
         Permanent,
+        #[serde(alias = "transient")]
         Transient,
+        #[serde(alias = "undetermined")]
         Undetermined,
         /// A value this version of the SDK does not recognize.
         #[serde(other)]
         Unknown,
+    }
+
+    impl BroadcastRecipientBounceType {
+        const fn query_value(self) -> &'static str {
+            match self {
+                Self::Permanent => "permanent",
+                Self::Transient => "transient",
+                Self::Undetermined => "undetermined",
+                Self::Unknown => "unknown",
+            }
+        }
+    }
+
+    #[allow(clippy::ref_option, clippy::trivially_copy_pass_by_ref)]
+    fn serialize_bounce_type_query<S>(
+        bounce_type: &Option<BroadcastRecipientBounceType>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        match bounce_type {
+            Some(bounce_type) => serializer.serialize_str(bounce_type.query_value()),
+            None => serializer.serialize_none(),
+        }
     }
 
     /// Query parameters for [`crate::broadcasts::BroadcastsSvc::recipients`].
@@ -503,7 +531,10 @@ pub mod types {
         #[serde(skip_serializing_if = "Option::is_none")]
         email: Option<String>,
 
-        #[serde(skip_serializing_if = "Option::is_none")]
+        #[serde(
+            skip_serializing_if = "Option::is_none",
+            serialize_with = "serialize_bounce_type_query"
+        )]
         bounce_type: Option<BroadcastRecipientBounceType>,
 
         #[serde(flatten)]
@@ -923,7 +954,7 @@ mod test {
     "id": "b2Zmc2V0OjA",
     "contact_id": null,
     "email": "bounced@example.com",
-    "bounce_type": "permanent"
+    "bounce_type": "Permanent"
 }"#;
 
         let parsed = serde_json::from_str::<BroadcastRecipient>(data).expect("Parsing failed");
@@ -934,6 +965,20 @@ mod test {
         assert_eq!(
             parsed.bounce_type,
             Some(super::types::BroadcastRecipientBounceType::Permanent)
+        );
+    }
+
+    #[test]
+    fn broadcast_recipient_bounce_type_accepts_legacy_lowercase() {
+        use super::types::BroadcastRecipientBounceType;
+
+        let parsed = serde_json::from_str::<BroadcastRecipientBounceType>(r#""permanent""#)
+            .expect("legacy lowercase bounce type should deserialize");
+        assert_eq!(parsed, BroadcastRecipientBounceType::Permanent);
+        assert_eq!(
+            serde_json::to_string(&BroadcastRecipientBounceType::Permanent)
+                .expect("bounce type should serialize"),
+            r#""Permanent""#
         );
     }
 
