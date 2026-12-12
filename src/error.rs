@@ -138,6 +138,15 @@ pub mod types {
 
         /// 409 Conflict
         ///
+        /// - `resource_in_use`
+        ///
+        /// This resource is used by other resources and can’t be deleted.
+        ///
+        /// Remove it from the resources that use it, then try again. The message names them.
+        ResourceInUse,
+
+        /// 409 Conflict
+        ///
         /// - `resource_locked`
         ///
         /// Another request is already updating this resource.
@@ -306,6 +315,7 @@ pub mod types {
                 "concurrent_idempotent_requests" => Self::ConcurrentIdempotentRequests,
                 "forge_not_enabled" => Self::ForgeNotEnabled,
                 "invalid_idempotent_request" => Self::InvalidIdempotentRequest,
+                "resource_in_use" => Self::ResourceInUse,
                 "resource_locked" => Self::ResourceLocked,
                 "forge_unavailable" => Self::ForgeUnavailable,
                 "invalid_attachment" => Self::InvalidAttachment,
