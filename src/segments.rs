@@ -84,6 +84,9 @@ impl SegmentsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
+    ///
     /// <https://resend.com/docs/api-reference/segments/list-segments>
     #[maybe_async::maybe_async]
     pub async fn list<T>(&self, list_opts: ListOptions<T>) -> Result<ListResponse<Segment>> {
@@ -97,6 +100,9 @@ impl SegmentsSvc {
     /// Retrieve a list of contacts in a segment.
     ///
     /// - Default limit: no limit (return everything)
+    ///
+    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/segments/list-segment-contacts>
     #[maybe_async::maybe_async]

@@ -16,6 +16,13 @@ and this project adheres to
   records at its DNS provider. The new `GetDomainConnectLinkResponse`, `DomainConnectLink` and
   `DomainConnectLinkPurpose` types describe supported, unsupported and unknown results.
 
+### Changed
+
+- Note: from March 9, 2027, `api_keys.list()`, `broadcasts.list()`, `domains.list()`,
+  `segments.list()` and `segments.list_contacts()` called without a `limit` return only the first
+  100 items (check `has_more`) instead of every item. Pass a `limit` and page with `after`. See
+  <https://resend.com/docs/api-reference/pagination>
+
 ### Fixed
 
 - Broadcast recipient responses now accept the capitalized `bounce_type` values returned by the
