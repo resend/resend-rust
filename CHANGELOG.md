@@ -8,7 +8,7 @@ and this project adheres to
 
 <!--## Unreleased-->
 
-## [0.41.1] - 2026-12-12
+## [0.42.0] - 2026-12-12
 
 ### Added
 
@@ -848,7 +848,7 @@ Disabled `reqwest`'s default features and enabled `rustls-tls`.
 
 Initial release.
 
-[0.41.1]: https://crates.io/crates/resend-rs/0.41.1
+[0.42.0]: https://crates.io/crates/resend-rs/0.42.0
 [0.41.0]: https://crates.io/crates/resend-rs/0.41.0
 [0.40.0]: https://crates.io/crates/resend-rs/0.40.0
 [0.39.0]: https://crates.io/crates/resend-rs/0.39.0
