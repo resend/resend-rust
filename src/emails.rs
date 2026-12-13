@@ -1476,7 +1476,7 @@ mod test {
             "scheduled_at": null
         }"#;
 
-        let email = serde_json::from_str::<crate::types::Email>(email).unwrap();
+        let email = serde_json::from_str::<Email>(email).unwrap();
         assert_eq!(email.last_event, crate::types::EmailEvent::Unknown);
     }
 
