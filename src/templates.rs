@@ -306,6 +306,8 @@ pub mod types {
         pub alias: Option<String>,
         pub name: String,
         pub created_at: String,
+        /// Empty if the API returns `null`.
+        #[serde(deserialize_with = "parse_nullable_string")]
         pub updated_at: String,
         pub status: TemplateEvent,
         pub published_at: Option<String>,
@@ -328,6 +330,16 @@ pub mod types {
     {
         let opt = Option::deserialize(deserializer)?;
         Ok(opt.unwrap_or_else(Vec::new))
+    }
+
+    /// Turns:
+    /// - `null` -> `""`
+    /// - `"text"` -> `"text"`
+    fn parse_nullable_string<'de, D>(deserializer: D) -> Result<String, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Ok(Option::<String>::deserialize(deserializer)?.unwrap_or_default())
     }
 
     /// Strongly typed `status`.
@@ -612,5 +624,21 @@ mod test {
 
         let res = res.unwrap();
         assert_eq!(res.variables, Vec::<Variable>::new());
+    }
+
+    #[test]
+    fn deserialize_null_updated_at_test() {
+        let template = r#"{
+            "id": "34a080c9-b17d-4187-ad80-5af20266e535",
+            "alias": "reset-password",
+            "name": "reset-password",
+            "status": "draft",
+            "published_at": null,
+            "created_at": "2023-10-06 23:47:56.678+00",
+            "updated_at": null
+        }"#;
+
+        let template = serde_json::from_str::<Template>(template).unwrap();
+        assert_eq!(template.updated_at, "");
     }
 }

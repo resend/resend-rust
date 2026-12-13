@@ -171,7 +171,7 @@ pub mod types {
     use serde::{Deserialize, Serialize};
 
     use crate::{
-        emails::{join_comma, parse_nullable_vec, serialize_base64},
+        emails::{join_comma, parse_nullable_event, parse_nullable_vec, serialize_base64},
         idempotent::Idempotent,
         types::{BroadcastId, DomainId, TemplateId, TopicId},
     };
@@ -616,6 +616,9 @@ pub mod types {
         /// The email addresses to which replies should be sent.
         pub reply_to: Option<Vec<String>>,
         /// The status of the email.
+        ///
+        /// [`EmailEvent::Unknown`] if the API returns `null`.
+        #[serde(deserialize_with = "parse_nullable_event")]
         pub last_event: EmailEvent,
 
         /// The scheduled send time of the email.
@@ -656,7 +659,7 @@ pub mod types {
         Sent,
         /// The email was suppressed because the recipient is on the suppression list.
         Suppressed,
-        /// An event this version of the SDK does not know about yet.
+        /// An event this version of the SDK does not know about yet, or no event at all.
         #[serde(other)]
         Unknown,
     }
@@ -1268,6 +1271,17 @@ where
     Ok(opt.unwrap_or_else(Vec::new))
 }
 
+/// Turns:
+/// - `null` -> `EmailEvent::Unknown`
+/// - `"sent"` -> `EmailEvent::Sent`
+fn parse_nullable_event<'de, D>(deserializer: D) -> Result<types::EmailEvent, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let opt = Option::deserialize(deserializer)?;
+    Ok(opt.unwrap_or(types::EmailEvent::Unknown))
+}
+
 /// Serializes a slice as a single comma-joined string, as expected by query parameters like
 /// `metrics` or `dimensions` on the `/emails/metrics` endpoint.
 fn join_comma<S, T>(items: &[T], serializer: S) -> Result<S::Ok, S::Error>
@@ -1440,6 +1454,29 @@ mod test {
         }"#;
 
         let email = serde_json::from_str::<Email>(email).expect("Parsing failed");
+        assert_eq!(email.last_event, crate::types::EmailEvent::Unknown);
+    }
+
+    #[test]
+    fn deserialize_null_last_event_test() {
+        let email = r#"{
+            "object": "email",
+            "id": "6757a66c-3a5b-49ee-98cc-fca7a5f423c0",
+            "message_id": "<111-222-333@email.example.com>",
+            "to": ["james@bond.com"],
+            "from": "onboarding@resend.dev",
+            "created_at": "2024-07-11 07:49:53.682607+00",
+            "subject": "Test email",
+            "bcc": null,
+            "cc": null,
+            "reply_to": null,
+            "last_event": null,
+            "html": "<div></div>",
+            "text": null,
+            "scheduled_at": null
+        }"#;
+
+        let email = serde_json::from_str::<crate::types::Email>(email).unwrap();
         assert_eq!(email.last_event, crate::types::EmailEvent::Unknown);
     }
 
