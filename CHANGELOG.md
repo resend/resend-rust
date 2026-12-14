@@ -12,7 +12,7 @@ and this project adheres to
 
 - Note: from March 9, 2027, `api_keys.list()`, `broadcasts.list()`, `domains.list()`,
   `segments.list()` and `segments.list_contacts()` called without a `limit` return only the first
-  100 items (check `has_more`) instead of every item. Pass a `limit` and page with `after`. See
+  20 items (check `has_more`) instead of every item. Pass a `limit` and page with `after`. See
   <https://resend.com/docs/api-reference/pagination>
 
 ### Fixed

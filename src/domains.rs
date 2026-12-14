@@ -93,7 +93,7 @@ impl DomainsSvc {
     ///
     /// - Default limit: no limit (return everything)
     ///
-    /// Note: from March 9, 2027, without a limit this returns only the first 100 items (check
+    /// Note: from March 9, 2027, without a limit this returns only the first 20 items (check
     /// `has_more`). Pass a limit and page with `after`.
     ///
     /// <https://resend.com/docs/api-reference/domains/list-domains>
