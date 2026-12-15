@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-<!--## Unreleased-->
+## Unreleased
+
+### Added
+
+- `Step::SkipRepeats` and `SkipRepeatsStepConfig` for the `skip_repeats` automation step, which
+  lets each contact through only once (`SkipRepeatsStepConfig::always()`) or once per window
+  (`SkipRepeatsStepConfig::for_duration("7 days")`).
 
 ## [0.42.0] - 2026-12-12
 
