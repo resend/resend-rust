@@ -13,6 +13,7 @@ and this project adheres to
 - `Step::SkipRepeats` and `SkipRepeatsStepConfig` for the `skip_repeats` automation step, which
   lets each contact through only once (`SkipRepeatsStepConfig::always()`) or once per window
   (`SkipRepeatsStepConfig::for_duration("7 days")`).
+
 ### Fixed
 
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
