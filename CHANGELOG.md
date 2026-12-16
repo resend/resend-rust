@@ -8,6 +8,13 @@ and this project adheres to
 
 ## Unreleased
 
+### Changed
+
+- Note: from March 9, 2027, `api_keys.list()`, `broadcasts.list()`, `domains.list()`,
+  `segments.list()` and `segments.list_contacts()` called without a `limit` return only the first
+  20 items (check `has_more`) instead of every item. Pass a `limit` and page with `after`. See
+  <https://resend.com/docs/api-reference/pagination>
+
 ### Fixed
 
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
