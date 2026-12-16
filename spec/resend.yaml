@@ -123,13 +123,19 @@ paths:
           schema:
             type: string
           description: The ID of the email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmailOptions'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UpdateEmailOptions'
+                $ref: '#/components/schemas/UpdateEmailResponse'
   /emails/{email_id}/cancel:
     post:
       operationId: emails/cancel
@@ -149,7 +155,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Email'
+                $ref: '#/components/schemas/UpdateEmailResponse'
   /emails/{email_id}/share:
     post:
       operationId: emails/share
@@ -362,6 +368,20 @@ paths:
             type: string
             format: uuid
           description: The ID of the received email.
+        - name: html_format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - data_uri
+              - cid
+            default: data_uri
+          description: >-
+            How inline images appear in `html`. `data_uri` embeds them as base64
+            `data:` URIs. `cid` keeps the `cid:` references, which match the
+            `content_id` of the attachments. Check `html_format` in the response
+            for the form the API returned.
       responses:
         '200':
           description: OK
@@ -714,6 +734,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Domain'
+  /domains/{domain_id}/connect-link:
+    get:
+      operationId: domains/get-connect-link
+      tags:
+        - Domains
+      summary: Retrieve a Domain Connect link
+      description: >-
+        Returns a Domain Connect link for a domain. The link opens the domain's
+        DNS provider, where the domain owner signs in and approves the records
+        Resend needs. When Domain Connect can't set up the domain at its DNS
+        provider, the response has `supported: false` and no links.
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the domain.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainConnectLinkResponse'
   /domains/claim:
     post:
       operationId: domains/create-claim
@@ -1003,6 +1048,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RemoveTemplateResponseSuccess'
+        '409':
+          description: >-
+            The template is still sent by the published version of an enabled
+            or draining automation. Nothing is deleted. `used_by` lists every
+            automation that blocks the delete.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceInUseError'
   /templates/{id}/publish:
     post:
       operationId: templates/publish
@@ -1023,6 +1077,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublishTemplateResponseSuccess'
+        '422':
+          description: >-
+            The ID or alias is not valid, the template has no HTML or has
+            broken syntax, or the new version would break a live automation
+            (enabled, or draining with runs in progress) that sends it. Only
+            new problems block. Nothing is published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                name: validation_error
+                statusCode: 422
+                message: 'This template version would break 1 live automation. "Welcome series" (c9b16d4f-ba6c-4e2e-b044-6bf4404e57fd), step "send_welcome": The template variable "MANAGE_EMAIL_URL" has no fallback value and is not set in the step.'
   /templates/{id}/duplicate:
     post:
       operationId: templates/duplicate
@@ -2152,7 +2220,7 @@ paths:
             type: string
           description: The Segment ID.
       responses:
-        '200':
+        '201':
           description: OK
           content:
             application/json:
@@ -2301,7 +2369,12 @@ paths:
               - enabled
               - disabled
               - draining
-          description: Filter automations by status.
+          description: |
+            Filter automations by status.
+
+            - `enabled`: the automation is on, and new runs start when its trigger event is received.
+            - `disabled`: the automation is off, and no runs start or are in progress.
+            - `draining`: the automation was stopped while runs were in progress. No new runs start, the running ones finish, and it becomes `disabled` when its last run ends.
         - $ref: '#/components/parameters/PaginationLimit'
         - $ref: '#/components/parameters/PaginationAfter'
         - $ref: '#/components/parameters/PaginationBefore'
@@ -2358,6 +2431,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatchAutomationResponse'
+        '422':
+          description: >-
+            The body or graph is not valid, a step uses a segment, topic,
+            contact property or template that can't be used, the graph is
+            edited while the automation is enabled, or turning on a `disabled`
+            or `draining` automation would make a send email step fail.
+            Nothing changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                name: validation_error
+                statusCode: 422
+                message: 'Step "send_welcome": The template variable "MANAGE_EMAIL_URL" has no fallback value and is not set in the step.'
     delete:
       operationId: automations/remove
       tags:
@@ -4551,10 +4639,23 @@ components:
           description: The ID of the sent email.
     UpdateEmailOptions:
       type: object
+      required:
+        - scheduled_at
       properties:
         scheduled_at:
           type: string
           description: Schedule email to be sent later. The date should be in ISO 8601 format.
+    UpdateEmailResponse:
+      type: object
+      properties:
+        object:
+          type: string
+          description: The type of object.
+          example: 'email'
+        id:
+          type: string
+          description: The ID of the updated email.
+          example: '4ef9a417-02e9-4d39-ad75-9611e0fcc33c'
     ShareEmailOptions:
       type: object
       properties:
@@ -4588,7 +4689,7 @@ components:
           description: The ID of the email.
           example: '4ef9a417-02e9-4d39-ad75-9611e0fcc33c'
         message_id:
-          type: string
+          type: [string, "null"]
           description: The Message-ID header value of the email.
           example: '<202301010000.4ef9a417@email.example.com>'
         to:
@@ -4610,29 +4711,29 @@ components:
           description: The subject line of the email.
           example: 'Hello World'
         html:
-          type: string
+          type: [string, "null"]
           description: The HTML body of the email.
           example: 'Congrats on sending your <strong>first email</strong>!'
         text:
-          type: string
+          type: [string, "null"]
           description: The plain text body of the email.
         bcc:
-          type: array
+          type: [array, "null"]
           items:
             type: string
           description: The email addresses of the blind carbon copy recipients.
         cc:
-          type: array
+          type: [array, "null"]
           items:
             type: string
           description: The email addresses of the carbon copy recipients.
         reply_to:
-          type: array
+          type: [array, "null"]
           items:
             type: string
           description: The email addresses to which replies should be sent.
         last_event:
-          type: string
+          type: [string, "null"]
           description: The status of the email.
           enum:
             - bounced
@@ -4647,7 +4748,83 @@ components:
             - scheduled
             - sent
             - suppressed
+            - null
           example: 'delivered'
+        scheduled_at:
+          type: [string, "null"]
+          description: The date and time the email is scheduled to be sent, or null when it was not scheduled.
+          example: '2023-04-03 22:13:42.674981+00'
+        tags:
+          type: array
+          description: The tags attached to the email. Present when the email has tags.
+          items:
+            $ref: '#/components/schemas/Tag'
+    ListEmailsItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The ID of the email.
+          example: '4ef9a417-02e9-4d39-ad75-9611e0fcc33c'
+        message_id:
+          type: [string, "null"]
+          description: The Message-ID header value of the email.
+          example: '<202301010000.4ef9a417@email.example.com>'
+        to:
+          type: array
+          items:
+            type: string
+            description: The email addresses of the recipients.
+          example: ['delivered@resend.dev']
+        from:
+          type: string
+          description: The email address of the sender.
+          example: 'Acme <onboarding@resend.dev>'
+        created_at:
+          type: string
+          description: The date and time the email was created.
+          example: '2023-04-03 22:13:42.674981+00'
+        subject:
+          type: string
+          description: The subject line of the email.
+          example: 'Hello World'
+        bcc:
+          type: [array, "null"]
+          items:
+            type: string
+          description: The email addresses of the blind carbon copy recipients.
+        cc:
+          type: [array, "null"]
+          items:
+            type: string
+          description: The email addresses of the carbon copy recipients.
+        reply_to:
+          type: [array, "null"]
+          items:
+            type: string
+          description: The email addresses to which replies should be sent.
+        last_event:
+          type: [string, "null"]
+          description: The status of the email.
+          enum:
+            - bounced
+            - canceled
+            - clicked
+            - complained
+            - delivered
+            - delivery_delayed
+            - failed
+            - opened
+            - queued
+            - scheduled
+            - sent
+            - suppressed
+            - null
+          example: 'delivered'
+        scheduled_at:
+          type: [string, "null"]
+          description: The date and time the email is scheduled to be sent, or null when it was not scheduled.
+          example: '2023-04-03 22:13:42.674981+00'
     ListEmailsResponse:
       type: object
       properties:
@@ -4663,7 +4840,7 @@ components:
           type: array
           description: Array containing email information.
           items:
-            $ref: '#/components/schemas/Email'
+            $ref: '#/components/schemas/ListEmailsItem'
     GetEmailsMetricsResponse:
       type: object
       properties:
@@ -4922,6 +5099,10 @@ components:
     CreateDomainResponse:
       type: object
       properties:
+        object:
+          type: string
+          description: The object type.
+          example: domain
         id:
           type: string
           description: The ID of the domain.
@@ -5218,6 +5399,47 @@ components:
           type: string
           description: The ID of the domain.
           example: 'd91cd9bd-1176-453e-8fc1-35364d380206'
+    DomainConnectLinkResponse:
+      type: object
+      required:
+        - object
+        - supported
+      properties:
+        object:
+          type: string
+          description: The type of object.
+          example: 'connect_link'
+        supported:
+          type: boolean
+          description: Whether Domain Connect can set up the domain at its DNS provider.
+          example: true
+        dns_provider:
+          type: string
+          description: The name of the domain's DNS provider. Only present when `supported` is `true`.
+          example: 'Cloudflare'
+        links:
+          type: array
+          description: The Domain Connect links. Only present when `supported` is `true`.
+          items:
+            $ref: '#/components/schemas/DomainConnectLink'
+    DomainConnectLink:
+      type: object
+      required:
+        - purpose
+        - url
+      properties:
+        purpose:
+          type: string
+          enum: [mail, tracking]
+          description: >-
+            What the link sets up. `mail` adds the domain's DNS records.
+            `tracking` allows the SSL certificate for the domain's tracking
+            subdomain.
+          example: 'mail'
+        url:
+          type: string
+          description: The URL that opens the DNS provider to approve the records.
+          example: 'https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/mail-send-and-receive-hybrid/apply?domain=example.com'
     ListDomainsResponse:
       type: object
       properties:
@@ -5317,6 +5539,10 @@ components:
     CreateApiKeyResponse:
       type: object
       properties:
+        object:
+          type: string
+          description: The object type.
+          example: api_key
         id:
           type: string
           description: The ID of the API key.
@@ -5685,7 +5911,7 @@ components:
           type: string
           description: Type of the response object.
           example: contact
-        id:
+        contact:
           type: string
           description: Unique identifier for the removed contact.
           example: 520784e2-887d-4c25-b53c-4ad46ad38100
@@ -5934,12 +6160,12 @@ components:
                 description: Name of the broadcast.
                 example: November announcements
               audience_id:
-                type: string
+                type: [string, "null"]
                 description: Deprecated. Use segment_id instead.
                 example: 78261eea-8f8b-4381-83c6-79fa7120f1cf
                 deprecated: true
               segment_id:
-                type: string
+                type: [string, "null"]
                 description: Unique identifier of the segment this broadcast will be sent to.
                 example: 78261eea-8f8b-4381-83c6-79fa7120f1cf
               status:
@@ -5951,20 +6177,20 @@ components:
                 description: Timestamp indicating when the broadcast was created.
                 example: "2023-10-06 22:59:55.977+00"
               scheduled_at:
-                type: string
+                type: [string, "null"]
                 description: Timestamp indicating when the broadcast is scheduled to be sent.
                 example: "2023-10-06 22:59:55.977+00"
               sent_at:
-                type: string
+                type: [string, "null"]
                 description: Timestamp indicating when the broadcast was sent.
                 example: "2023-10-06 22:59:55.977+00"
-              topic_id:
-                type: string
-                description: The topic ID that the broadcast is scoped to.
-                example: b6d24b8e-af0b-4c3c-be0c-359bbd97381e
     GetBroadcastResponseSuccess:
       type: object
       properties:
+        object:
+          type: string
+          description: The object type.
+          example: broadcast
         id:
           type: string
           description: Unique identifier for the broadcast.
@@ -5981,20 +6207,20 @@ components:
           type: [string, "null"]
           description: Unique identifier of the segment this broadcast will be sent to.
         from:
-          type: string
+          type: [string, "null"]
           description: The email address of the sender.
           example: 'Acme <onboarding@resend.dev>'
         subject:
-          type: string
+          type: [string, "null"]
           description: The subject line of the email.
           example: 'Hello World'
         reply_to:
-          type: array
+          type: [array, "null"]
           items:
             type: string
           description: The email addresses to which replies should be sent.
         preview_text:
-          type: string
+          type: [string, "null"]
           description: The preview text of the email.
           example: 'Here are our announcements'
         status:
@@ -6006,11 +6232,11 @@ components:
           description: Timestamp indicating when the broadcast was created.
           example: "2023-10-06 22:59:55.977+00"
         scheduled_at:
-          type: string
+          type: [string, "null"]
           description: Timestamp indicating when the broadcast is scheduled to be sent.
           example: "2023-10-06 22:59:55.977+00"
         sent_at:
-          type: string
+          type: [string, "null"]
           description: Timestamp indicating when the broadcast was sent.
           example: "2023-10-06 22:59:55.977+00"
         text:
@@ -6096,6 +6322,10 @@ components:
     SendBroadcastResponseSuccess:
       type: object
       properties:
+        object:
+          type: string
+          description: The object type.
+          example: broadcast
         id:
           type: string
           description: The ID of the broadcast.
@@ -6363,10 +6593,62 @@ components:
             type: string
           description: The recipient addresses the email was forwarded for, taken from the `for` clause of the message's `Received` headers.
           example: ['forwarded@example.com']
+        authentication:
+          type: [object, "null"]
+          description: The SPF, DKIM and DMARC verdicts for the email, or null for emails received before verdicts were recorded.
+          properties:
+            spf:
+              type: string
+              enum:
+                - pass
+                - fail
+                - gray
+                - processing_failed
+                - disabled
+                - unknown
+              description: The SPF verdict.
+            dkim:
+              type: string
+              enum:
+                - pass
+                - fail
+                - gray
+                - processing_failed
+                - disabled
+                - unknown
+              description: The DKIM verdict.
+            dmarc:
+              type: string
+              enum:
+                - pass
+                - fail
+                - gray
+                - processing_failed
+                - disabled
+                - unknown
+              description: The DMARC verdict.
+        raw:
+          type: [object, "null"]
+          description: A signed link to download the raw message, or null when the raw message is not available.
+          properties:
+            download_url:
+              type: string
+              description: A signed URL to the raw message (.eml).
+            expires_at:
+              type: string
+              format: date-time
+              description: When the download URL expires.
         html:
           type: [string, "null"]
           description: The HTML content of the email.
           example: '<p>Email content</p>'
+        html_format:
+          type: string
+          enum:
+            - data_uri
+            - cid
+          description: How inline images appear in `html`, as base64 `data:` URIs or as `cid:` references.
+          example: data_uri
         text:
           type: [string, "null"]
           description: The plain text content of the email.
@@ -6399,7 +6681,7 @@ components:
                 type: string
                 description: The MIME type of the attachment.
               content_id:
-                type: string
+                type: [string, "null"]
                 description: The content ID for inline attachments.
               content_disposition:
                 type: [string, "null"]
@@ -6444,7 +6726,7 @@ components:
                 description: The sender email address.
                 example: 'sender@example.com'
               subject:
-                type: [string, "null"]
+                type: string
                 description: The email subject.
                 example: 'Hello World'
               message_id:
@@ -6488,7 +6770,7 @@ components:
                       type: string
                       description: The MIME type of the attachment.
                     content_id:
-                      type: string
+                      type: [string, "null"]
                       description: The content ID for inline attachments.
                     content_disposition:
                       type: [string, "null"]
@@ -6498,7 +6780,7 @@ components:
                         - null
                       description: How the attachment should be displayed.
                     size:
-                      type: integer
+                      type: [integer, "null"]
                       description: Size of the attachment in bytes.
     CreateWebhookRequest:
       type: object
@@ -6557,8 +6839,11 @@ components:
           example: ['email.sent', 'email.delivered']
         status:
           type: string
+          enum:
+            - enabled
+            - disabled
           description: The status of the webhook.
-          example: 'enabled'
+          example: enabled
         created_at:
           type: string
           description: Timestamp indicating when the webhook was created.
@@ -6601,8 +6886,11 @@ components:
                 example: ['email.sent']
               status:
                 type: string
+                enum:
+                  - enabled
+                  - disabled
                 description: The status of the webhook.
-                example: 'enabled'
+                example: enabled
               created_at:
                 type: string
                 description: Timestamp indicating when the webhook was created.
@@ -6816,20 +7104,14 @@ components:
           description: The type of the variable.
           enum: [string, number, boolean, object, list]
         fallback_value:
-          description: The fallback value of the variable.
-          oneOf:
-            - type: string
-            - type: number
-            - type: boolean
-            - type: object
-            - type: array
-              items: {}
+          type: [string, "null"]
+          description: The fallback value of the variable. The API returns it as a string, whatever the variable type.
         created_at:
           type: string
           description: Timestamp indicating when the variable was created.
           example: '2023-10-06 23:47:56.678+00'
         updated_at:
-          type: string
+          type: [string, "null"]
           description: Timestamp indicating when the variable was last updated.
           example: '2023-10-06 23:47:56.678+00'
       required:
@@ -6877,10 +7159,10 @@ components:
           type: string
           description: The alias of the template.
         from:
-          type: string
+          type: [string, "null"]
           description: Sender email address. To include a friendly name, use the format "Your Name <sender@domain.com>".
         subject:
-          type: string
+          type: [string, "null"]
           description: Email subject.
         reply_to:
           type: [array, "null"]
@@ -6888,10 +7170,10 @@ components:
             type: string
           description: Reply-to email addresses.
         html:
-          type: string
+          type: [string, "null"]
           description: The HTML version of the template.
         text:
-          type: string
+          type: [string, "null"]
           description: The plain text version of the template.
         variables:
           type: array
@@ -6902,7 +7184,7 @@ components:
           description: Timestamp indicating when the template was created.
           example: '2023-10-06 23:47:56.678+00'
         updated_at:
-          type: string
+          type: [string, "null"]
           description: Timestamp indicating when the template was last updated.
           example: '2023-10-06 23:47:56.678+00'
         status:
@@ -6938,7 +7220,7 @@ components:
           description: Timestamp indicating when the template was created.
           example: '2023-10-06 23:47:56.678+00'
         updated_at:
-          type: string
+          type: [string, "null"]
           description: Timestamp indicating when the template was last updated.
           example: '2023-10-06 23:47:56.678+00'
         alias:
@@ -7056,6 +7338,70 @@ components:
           type: boolean
           description: Indicates whether the template was successfully deleted.
           example: true
+    ResourceInUseError:
+      type: object
+      description: >-
+        Returned when a resource can't be changed or deleted because other
+        resources still use it.
+      properties:
+        statusCode:
+          type: integer
+          description: The HTTP status code.
+          example: 409
+        name:
+          type: string
+          enum:
+            - resource_in_use
+          description: The error name.
+        message:
+          type: string
+          description: >-
+            Explains why the request was rejected and what to do about the
+            resources that still use this one. The message may shorten long
+            lists. The full list is in `used_by`.
+          example: "This template can't be deleted because published automations still send it. Enabled: 5262504e-8ed7-4fac-bd16-0d4be94bc9f2. Remove the template from its send steps or stop it."
+        used_by:
+          type: array
+          description: >-
+            Every resource that still uses this one and blocks the request.
+          items:
+            type: object
+            properties:
+              object:
+                type: string
+                description: The type of the resource that uses this one.
+                example: automation
+              id:
+                type: string
+                description: The ID of the resource that uses this one.
+                example: 5262504e-8ed7-4fac-bd16-0d4be94bc9f2
+              name:
+                type: string
+                description: The name of the resource that uses this one.
+                example: Welcome series
+              status:
+                type: string
+                enum:
+                  - enabled
+                  - draining
+                description: The current status of the resource that uses this one.
+    ValidationError:
+      type: object
+      description: Returned when the request is well formed but can't be processed as sent.
+      properties:
+        statusCode:
+          type: integer
+          description: The HTTP status code.
+          example: 422
+        name:
+          type: string
+          enum:
+            - validation_error
+          description: The error name.
+        message:
+          type: string
+          description: Explains what is wrong with the request.
+          example: 'Step "send_welcome": The template variable "MANAGE_EMAIL_URL" has no fallback value and is not set in the step.'
     PublishTemplateResponseSuccess:
       type: object
       properties:
@@ -7098,6 +7444,10 @@ components:
           type: string
           description: The ID of the segment.
           example: 78261eea-8f8b-4381-83c6-79fa7120f1cf
+        name:
+          type: string
+          description: The name of the segment.
+          example: Registered Users
         object:
           type: string
           description: The object type of the response.
@@ -7246,7 +7596,7 @@ components:
           description: The name of the topic.
           example: Newsletter
         description:
-          type: string
+          type: [string, "null"]
           description: A description of the topic.
         default_subscription:
           type: string
@@ -7287,7 +7637,7 @@ components:
                 type: string
                 description: Name of the topic.
               description:
-                type: string
+                type: [string, "null"]
                 description: A description of the topic.
               default_subscription:
                 type: string
@@ -7356,17 +7706,20 @@ components:
       properties:
         key:
           type: string
-          description: The property key. Max length is 50 characters. Only alphanumeric characters and underscores are allowed.
+          description: The property key. Max length is 50 characters. Only alphanumeric characters and underscores are allowed. The keys `first_name`, `last_name`, `email`, `unsubscribed`, `created_at` and `updated_at` are reserved.
         type:
           type: string
           enum:
             - string
             - number
+            - boolean
           description: The property type.
         fallback_value:
           oneOf:
             - type: string
             - type: number
+            - type: boolean
+            - type: 'null'
           description: The default value to use when the property is not set for a contact. Must match the type specified in the type field.
     CreateContactPropertyResponseSuccess:
       type: object
@@ -7402,6 +7755,8 @@ components:
           oneOf:
             - type: string
             - type: number
+            - type: boolean
+            - type: 'null'
           description: The default value when the property is not set for a contact.
           example: Acme Corp
         created_at:
@@ -7437,6 +7792,8 @@ components:
                 oneOf:
                   - type: string
                   - type: number
+                  - type: boolean
+                  - type: 'null'
                 description: The default value when the property is not set for a contact.
               created_at:
                 type: string
@@ -7449,7 +7806,9 @@ components:
           oneOf:
             - type: string
             - type: number
-          description: The default value to use when the property is not set for a contact. Must match the type of the property.
+            - type: boolean
+            - type: 'null'
+          description: The default value to use when the property is not set for a contact. Must match the type of the property. Set it to `null` to remove the fallback value.
     UpdateContactPropertyResponseSuccess:
       type: object
       properties:
@@ -7479,14 +7838,10 @@ components:
     AddContactToSegmentResponseSuccess:
       type: object
       properties:
-        object:
-          type: string
-          description: The object type.
-          example: contact_segment
-        contact_id:
+        id:
           type: string
           description: The ID of the contact.
-        segment_id:
+        audienceId:
           type: string
           description: The ID of the segment.
     ListContactSegmentsResponseSuccess:
@@ -7522,10 +7877,10 @@ components:
           type: string
           description: The object type.
           example: contact_segment
-        contact_id:
+        id:
           type: string
           description: The ID of the contact.
-        segment_id:
+        audienceId:
           type: string
           description: The ID of the segment.
         deleted:
@@ -7555,7 +7910,7 @@ components:
                 type: string
                 description: Name of the topic.
               description:
-                type: string
+                type: [string, "null"]
                 description: Description of the topic.
               subscription:
                 type: string
@@ -7563,25 +7918,28 @@ components:
                   - opt_in
                   - opt_out
                 description: The subscription status for this topic.
+              created_at:
+                type: string
+                description: Timestamp indicating when the topic was created.
+                example: '2023-10-06 23:47:56.678+00'
     UpdateContactTopicsOptions:
-      type: object
-      required:
-        - topics
-      properties:
-        topics:
-          type: array
-          items:
-            type: object
-            properties:
-              id:
-                type: string
-                description: The ID of the topic.
-              subscription:
-                type: string
-                enum:
-                  - opt_in
-                  - opt_out
-                description: The subscription status (opt_in or opt_out).
+      type: array
+      description: The topic subscriptions to update for the contact.
+      items:
+        type: object
+        required:
+          - id
+          - subscription
+        properties:
+          id:
+            type: string
+            description: The ID of the topic.
+          subscription:
+            type: string
+            enum:
+              - opt_in
+              - opt_out
+            description: The subscription status (opt_in or opt_out).
     UpdateContactTopicsResponseSuccess:
       type: object
       properties:
@@ -7589,24 +7947,9 @@ components:
           type: string
           description: The object type.
           example: contact_topics
-        contact_id:
+        id:
           type: string
           description: The ID of the contact.
-        topics:
-          type: array
-          description: Array of updated topic subscriptions.
-          items:
-            type: object
-            properties:
-              id:
-                type: string
-                description: The ID of the topic.
-              subscription:
-                type: string
-                enum:
-                  - opt_in
-                  - opt_out
-                description: The subscription status.
     LogSummary:
       type: object
       properties:
@@ -7694,8 +8037,52 @@ components:
           items:
             $ref: '#/components/schemas/LogSummary'
     AutomationStep:
+      description: >-
+        A step in an automation workflow. The `config` object varies based on the step `type`.
+        `send_email` and `contact_update` steps have their own schemas; the other step types share `AutomationGenericStep`.
+      oneOf:
+        - $ref: '#/components/schemas/AutomationSendEmailStep'
+        - $ref: '#/components/schemas/AutomationContactUpdateStep'
+        - $ref: '#/components/schemas/AutomationGenericStep'
+    AutomationSendEmailStep:
       type: object
-      description: A step in an automation workflow. The `config` object varies based on the step `type`.
+      description: A step that sends an email from a template.
+      required:
+        - key
+        - type
+        - config
+      properties:
+        key:
+          type: string
+          description: A unique key for this step within the automation graph.
+        type:
+          type: string
+          enum:
+            - send_email
+          description: The type of automation step.
+        config:
+          $ref: '#/components/schemas/AutomationSendEmailStepConfig'
+    AutomationContactUpdateStep:
+      type: object
+      description: A step that updates the contact the automation is running for.
+      required:
+        - key
+        - type
+        - config
+      properties:
+        key:
+          type: string
+          description: A unique key for this step within the automation graph.
+        type:
+          type: string
+          enum:
+            - contact_update
+          description: The type of automation step.
+        config:
+          $ref: '#/components/schemas/AutomationContactUpdateStepConfig'
+    AutomationGenericStep:
+      type: object
+      description: A `trigger`, `delay`, `wait_for_event`, `condition`, `contact_delete` or `add_to_segment` step.
       required:
         - key
         - type
@@ -7708,26 +8095,147 @@ components:
           type: string
           enum:
             - trigger
-            - send_email
             - delay
             - wait_for_event
             - condition
-            - contact_update
             - contact_delete
             - add_to_segment
           description: The type of automation step.
         config:
           type: object
+          additionalProperties: true
           description: >
             Configuration for the step. Shape depends on `type`:
             - **trigger**: `{ event_name: string }`
-            - **send_email**: `{ template: { id: string, variables?: object }, subject?: string, from?: string, reply_to?: string, topic_id?: string }`
             - **delay**: `{ duration: string }` — a human-readable duration (e.g. `"30 minutes"`)
             - **wait_for_event**: `{ event_name: string, timeout?: string, filter_rule?: object }` — `timeout` is a human-readable duration (e.g. `"1 hour"`)
             - **condition**: A rule tree with `type` (`rule`, `and`, `or`), `field`, `operator`, and `value`
-            - **contact_update**: `{ first_name?: string|object, last_name?: string|object, unsubscribed?: boolean|object, properties?: object }`
             - **contact_delete**: `{}`
             - **add_to_segment**: `{ segment_id: string }`
+    VariableRef:
+      type: object
+      description: >-
+        A path to data that the automation reads when the step runs. Use it in place of a fixed value.
+        `event.<field>` reads a field of the event that triggered the automation: an event sent with
+        `payload: { "firstName": "Ana" }` is read as `event.firstName`, not `event.payload.firstName` or `payload.firstName`.
+        `contact.<field>` reads a field of the contact, for example `contact.first_name`.
+        `wait_events.<event name>.<field>` reads a field of an event received by a `wait_for_event` step,
+        for example `wait_events.order.paid.amount` for the event `order.paid`.
+        A path that does not start with `event.`, `contact.` or `wait_events.` (for example `firstName` or `payload.firstName`) is rejected with a 422.
+        No other keys are allowed next to `var`; `{ "var": "event.firstName", "fallback": "there" }` is also rejected with a 422.
+      required:
+        - var
+      additionalProperties: false
+      properties:
+        var:
+          type: string
+          pattern: '^(event|contact|wait_events)\.'
+          description: The path to the data, starting with `event.`, `contact.` or `wait_events.`.
+          example: event.firstName
+      example:
+        var: event.firstName
+    TemplateVariableValue:
+      description: >-
+        The value of one template variable in a `send_email` step. The key in `variables` is the name of the template variable; the value says where its data comes from.
+        To read the value from data when the step runs, pass `{ "var": "<path>" }`, where the path starts with `event.`, `contact.` or `wait_events.` (see `VariableRef`).
+        `var` is a path to data, not the name of the template variable and not a fixed value.
+        To send a fixed value, pass it directly, for example `"plan": "pro"`.
+        Any other object with a `var` key is rejected with a 422. To use a fallback, set it on the template variable, not here.
+        A `{ "var": ... }` nested inside a fixed object or array is not resolved; it is sent as is.
+      oneOf:
+        - type: [string, number, boolean]
+        - $ref: '#/components/schemas/VariableRef'
+        - type: object
+          title: Fixed object
+          description: A fixed object of string, number or boolean values. It must not have a `var` key.
+          not:
+            required:
+              - var
+            properties:
+              var: {}
+          additionalProperties:
+            type: [string, number, boolean]
+        - type: array
+          title: Fixed array
+          description: A fixed list of strings, numbers, booleans, or objects of those values.
+          items:
+            oneOf:
+              - type: [string, number, boolean]
+              - type: object
+                additionalProperties:
+                  type: [string, number, boolean]
+      example:
+        var: event.firstName
+    AutomationSendEmailStepConfig:
+      type: object
+      description: Configuration for a `send_email` step.
+      required:
+        - template
+      properties:
+        template:
+          type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              description: The ID of the template to send.
+            variables:
+              type: object
+              description: >-
+                Values for the template variables. Each key is the name of a template variable.
+                Each value is either `{ "var": "<path>" }` to read data when the step runs, or a fixed value.
+                A `var` path must start with `event.`, `contact.` or `wait_events.`; other paths are rejected with a 422.
+              additionalProperties:
+                $ref: '#/components/schemas/TemplateVariableValue'
+              example:
+                firstName:
+                  var: event.firstName
+                plan: pro
+        subject:
+          type: string
+          description: The email subject.
+        from:
+          type: string
+          description: The sender email address.
+        reply_to:
+          type: string
+          description: The reply-to email address.
+        topic_id:
+          type: string
+          description: The ID of the topic the email belongs to.
+    AutomationContactUpdateStepConfig:
+      type: object
+      description: >-
+        Configuration for a `contact_update` step. Each field takes a fixed value or a `VariableRef`
+        (`{ "var": "<path>" }` with a path that starts with `event.`, `contact.` or `wait_events.`).
+      additionalProperties: false
+      properties:
+        first_name:
+          oneOf:
+            - type: [string, "null"]
+            - $ref: '#/components/schemas/VariableRef'
+          description: The contact's first name.
+        last_name:
+          oneOf:
+            - type: [string, "null"]
+            - $ref: '#/components/schemas/VariableRef'
+          description: The contact's last name.
+        unsubscribed:
+          oneOf:
+            - type: boolean
+            - $ref: '#/components/schemas/VariableRef'
+          description: Whether the contact is unsubscribed from all broadcasts.
+        properties:
+          type: object
+          description: Contact property values, keyed by property key.
+          additionalProperties:
+            oneOf:
+              - type: [string, number, boolean, "null"]
+              - $ref: '#/components/schemas/VariableRef'
+          example:
+            plan:
+              var: event.plan
     AutomationStepResponse:
       type: object
       description: A step as returned when retrieving an automation.
@@ -7835,13 +8343,18 @@ components:
             - enabled
             - disabled
             - draining
-          description: The current status of the automation.
+          description: |
+            The current status of the automation.
+
+            - `enabled`: the automation is on, and new runs start when its trigger event is received.
+            - `disabled`: the automation is off, and no runs start or are in progress.
+            - `draining`: the automation was stopped while runs were in progress. No new runs start, the running ones finish, and it becomes `disabled` when its last run ends.
         created_at:
           type: string
           description: The date and time the automation was created.
           example: '2023-10-06 23:47:56.678+00'
         updated_at:
-          type: string
+          type: [string, "null"]
           description: The date and time the automation was last updated.
           example: '2023-10-06 23:47:56.678+00'
         steps:
@@ -7869,13 +8382,18 @@ components:
             - enabled
             - disabled
             - draining
-          description: The current status of the automation.
+          description: |
+            The current status of the automation.
+
+            - `enabled`: the automation is on, and new runs start when its trigger event is received.
+            - `disabled`: the automation is off, and no runs start or are in progress.
+            - `draining`: the automation was stopped while runs were in progress. No new runs start, the running ones finish, and it becomes `disabled` when its last run ends.
         created_at:
           type: string
           description: The date and time the automation was created.
           example: '2023-10-06 23:47:56.678+00'
         updated_at:
-          type: string
+          type: [string, "null"]
           description: The date and time the automation was last updated.
           example: '2023-10-06 23:47:56.678+00'
     ListAutomationsResponse:
@@ -7908,7 +8426,9 @@ components:
           enum:
             - enabled
             - disabled
-          description: The status of the automation.
+          description: >-
+            The status of the automation. Setting `enabled` checks the send
+            email steps first.
         steps:
           type: array
           minItems: 1
