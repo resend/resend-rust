@@ -353,8 +353,8 @@ pub mod types {
         pub segment_id: String,
     }
 
-    /// Lets each contact through a `skip_repeats` step only once. A run that reaches the step
-    /// for a contact that already went through it ends as `skipped`.
+    /// Controls how often each contact may pass through a `skip_repeats` step. A run that
+    /// reaches the step while the contact is still blocked ends as `skipped`.
     #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
