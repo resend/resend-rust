@@ -14,6 +14,8 @@ and this project adheres to
   is reported as `EmailEvent::Unknown`.
 - `templates.get()` and `templates.list()` no longer fail to deserialize when `updated_at` is
   `null`; `Template::updated_at` is then an empty string.
+- `EmailTemplate::variables` is now omitted from request bodies when unset instead of being
+  serialized as `null`.
 
 ## [0.42.0] - 2026-12-12
 

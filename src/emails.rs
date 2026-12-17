@@ -689,6 +689,7 @@ pub mod types {
     #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
     pub struct EmailTemplate {
         pub id: TemplateId,
+        #[serde(skip_serializing_if = "Option::is_none")]
         pub variables: Option<HashMap<String, serde_json::Value>>,
     }
 
@@ -1316,13 +1317,14 @@ mod test {
     use crate::{
         list_opts::ListOptions,
         types::{
-            CreateTemplateOptions, EmailTemplate, ShareEmailOptions, UpdateEmailOptions, Variable,
-            VariableType,
+            CreateTemplateOptions, ShareEmailOptions, UpdateEmailOptions, Variable, VariableType,
         },
     };
     use crate::{
         test::{CLIENT, DebugResult},
-        types::{CreateAttachment, CreateEmailBaseOptions, Email, ShareEmailResponse, Tag},
+        types::{
+            CreateAttachment, CreateEmailBaseOptions, Email, EmailTemplate, ShareEmailResponse, Tag,
+        },
     };
     #[cfg(not(feature = "blocking"))]
     use jiff::{SignedDuration, Span, Timestamp, ZonedDateTime};
@@ -1995,5 +1997,23 @@ mod test {
 
         assert_eq!(metrics.dimensions, Vec::<Dimension>::new());
         assert!(metrics.data.is_none());
+    }
+
+    #[test]
+    fn serialize_email_template_omits_none_variables() {
+        let template = EmailTemplate::new("tpl_123");
+        let serialized = serde_json::to_value(&template).unwrap();
+
+        assert_eq!(serialized, serde_json::json!({ "id": "tpl_123" }));
+        assert!(serialized.get("variables").is_none());
+
+        let with_vars = EmailTemplate::new("tpl_123")
+            .with_variable("name", serde_json::Value::String("Alice".to_owned()));
+        let serialized_with_vars = serde_json::to_value(&with_vars).unwrap();
+
+        assert_eq!(
+            serialized_with_vars,
+            serde_json::json!({ "id": "tpl_123", "variables": { "name": "Alice" } })
+        );
     }
 }
