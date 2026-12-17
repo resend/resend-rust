@@ -530,7 +530,7 @@ pub mod types {
 #[allow(clippy::needless_return)]
 mod test {
     use crate::{
-        automations::types::{SendEmailStepConfig, TriggerStepConfig},
+        automations::types::{DelayStepConfig, SendEmailStepConfig, TriggerStepConfig},
         types::{Automation, AutomationStatus, Connection, CreateAutomationOptions, Step},
     };
 
@@ -798,13 +798,21 @@ mod test {
         let opts = CreateAutomationOptions {
             name: "Welcome series".to_owned(),
             status: AutomationStatus::Enabled,
-            steps: vec![Step::Trigger {
-                key: "trigger".to_owned(),
-                config: TriggerStepConfig {
-                    event_name: "user.created".to_owned(),
+            steps: vec![
+                Step::Trigger {
+                    key: "trigger".to_owned(),
+                    config: TriggerStepConfig {
+                        event_name: "user.created".to_owned(),
+                    },
                 },
-            }],
-            connections: vec![],
+                Step::Delay {
+                    key: "delay".to_owned(),
+                    config: DelayStepConfig {
+                        duration: "1 minute".to_owned(),
+                    },
+                },
+            ],
+            connections: vec![Connection::new("trigger", "delay")],
         };
         let automation = resend.automations.create(opts).await?;
         std::thread::sleep(std::time::Duration::from_secs(2));
