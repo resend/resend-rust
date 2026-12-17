@@ -8,6 +8,13 @@ and this project adheres to
 
 ## Unreleased
 
+### Added
+
+- `Step::SkipRepeats` and `SkipRepeatsStepConfig` for the `skip_repeats` automation step, which
+  lets each contact through once (`SkipRepeatsStepConfig::always()`, blocking repeats until the contact
+  stops reaching the step for 180 days) or once per window
+  (`SkipRepeatsStepConfig::for_duration("7 days")`).
+
 ### Fixed
 
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it

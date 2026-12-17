@@ -232,6 +232,10 @@ pub mod types {
             key: String,
             config: AddToSegmentStepConfig,
         },
+        SkipRepeats {
+            key: String,
+            config: SkipRepeatsStepConfig,
+        },
         /// A step type this version of the SDK does not recognize.
         #[serde(other)]
         Unknown,
@@ -347,6 +351,40 @@ pub mod types {
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct AddToSegmentStepConfig {
         pub segment_id: String,
+    }
+
+    /// Controls how often each contact may pass through a `skip_repeats` step. A run that
+    /// reaches the step while the contact is still blocked ends as `skipped`.
+    #[non_exhaustive]
+    #[must_use]
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(tag = "skip", rename_all = "snake_case")]
+    pub enum SkipRepeatsStepConfig {
+        /// Let the contact through once. The block lasts until the contact stops reaching the
+        /// step for 180 days, and each blocked arrival renews it.
+        Always,
+        /// Let the contact through once per window.
+        For {
+            /// A human-readable duration between 1 hour and 90 days (e.g. `"7 days"`).
+            duration: String,
+        },
+        /// A value this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
+    }
+
+    impl SkipRepeatsStepConfig {
+        #[inline]
+        pub const fn always() -> Self {
+            Self::Always
+        }
+
+        #[inline]
+        pub fn for_duration(duration: impl Into<String>) -> Self {
+            Self::For {
+                duration: duration.into(),
+            }
+        }
     }
 
     #[must_use]
@@ -709,6 +747,78 @@ mod test {
                 std::mem::discriminant(&expected)
             );
         }
+    }
+
+    #[test]
+    fn skip_repeats_round_trip() {
+        use crate::types::SkipRepeatsStepConfig;
+
+        for (config, expected) in [
+            (
+                SkipRepeatsStepConfig::always(),
+                serde_json::json!({ "skip": "always" }),
+            ),
+            (
+                SkipRepeatsStepConfig::for_duration("30 days"),
+                serde_json::json!({ "skip": "for", "duration": "30 days" }),
+            ),
+        ] {
+            let step = Step::SkipRepeats {
+                key: "once".to_owned(),
+                config: config.clone(),
+            };
+            let json = serde_json::to_value(&step).unwrap();
+            assert_eq!(
+                json,
+                serde_json::json!({ "type": "skip_repeats", "key": "once", "config": expected })
+            );
+
+            let parsed: Step = serde_json::from_value(json).unwrap();
+            let Step::SkipRepeats {
+                key,
+                config: parsed,
+            } = parsed
+            else {
+                panic!("expected a skip_repeats step, got {parsed:?}");
+            };
+            assert_eq!(key, "once");
+            assert_eq!(parsed, config);
+        }
+
+        let unknown: SkipRepeatsStepConfig =
+            serde_json::from_value(serde_json::json!({ "skip": "future_mode" })).unwrap();
+        assert_eq!(unknown, SkipRepeatsStepConfig::Unknown);
+    }
+
+    #[test]
+    fn deserialize_get_with_skip_repeats() {
+        use crate::types::SkipRepeatsStepConfig;
+
+        let tmp = r#"
+          {
+            "object": "automation",
+            "id": "c9b16d4f-ba6c-4e2e-b044-6bf4404e57fd",
+            "name": "Welcome",
+            "status": "enabled",
+            "created_at": "2026-10-01 12:00:00.000000+00",
+            "updated_at": null,
+            "steps": [
+              { "key": "trigger", "type": "trigger", "config": { "event_name": "user.created" } },
+              { "key": "once", "type": "skip_repeats", "config": { "skip": "for", "duration": "30 days" } },
+              { "key": "welcome", "type": "send_email", "config": { "template": { "id": "tmpl_123" } } }
+            ],
+            "connections": [
+              { "from": "trigger", "to": "once", "type": "default" },
+              { "from": "once", "to": "welcome", "type": "default" }
+            ]
+          }"#;
+
+        let res = serde_json::from_str::<Automation>(tmp).unwrap();
+        assert!(matches!(
+            res.steps.get(1),
+            Some(Step::SkipRepeats { key, config: SkipRepeatsStepConfig::For { duration } })
+                if key == "once" && duration == "30 days"
+        ));
     }
 
     #[test]
