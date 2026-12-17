@@ -83,6 +83,7 @@ mod logs;
 mod oauth;
 pub mod rate_limit;
 mod receiving;
+mod security_checks;
 mod segments;
 mod suppressions;
 mod templates;
@@ -105,6 +106,7 @@ pub mod services {
     pub use super::logs::LogsSvc;
     pub use super::oauth::OAuthSvc;
     pub use super::receiving::ReceivingSvc;
+    pub use super::security_checks::SecurityChecksSvc;
     pub use super::segments::SegmentsSvc;
     pub use super::suppressions::SuppressionsSvc;
     pub use super::templates::TemplateSvc;
@@ -198,6 +200,10 @@ pub mod types {
         ForwardInboundEmailResponse, ForwardReceivingEmail, GetInboundEmailOptions,
         GetInboundEmailRaw, InboundAttachment, InboundAttachmentId, InboundEmail,
         InboundEmailHtmlFormat, InboundEmailId, ListInboundEmailsOptions,
+    };
+    pub use super::security_checks::types::{
+        RecheckSecurityChecksResponse, SecurityCheck, SecurityCheckFinding, SecurityCheckId,
+        SecurityCheckSeverity, SecurityCheckStatus,
     };
     pub use super::segments::types::{
         CreateSegmentResponse, Segment, SegmentId, UpdateSegmentResponse,

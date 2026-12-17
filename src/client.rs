@@ -13,7 +13,7 @@ use crate::{
     inboxes::InboxesSvc,
     logs::LogsSvc,
     oauth::OAuthSvc,
-    services::{AutomationsSvc, ReceivingSvc, SuppressionsSvc},
+    services::{AutomationsSvc, ReceivingSvc, SecurityChecksSvc, SuppressionsSvc},
     webhooks::WebhookSvc,
 };
 use crate::{
@@ -61,6 +61,8 @@ pub struct Resend {
     pub events: EventsSvc,
     /// `Resend` APIs for `/oauth` endpoints.
     pub oauth: OAuthSvc,
+    /// `Resend` APIs for `/security-checks` endpoints.
+    pub security_checks: SecurityChecksSvc,
     /// `Resend` APIs for `/suppressions` endpoints.
     pub suppressions: SuppressionsSvc,
     /// `Resend` APIs for `/usage` endpoints.
@@ -123,6 +125,7 @@ impl Resend {
             automations: AutomationsSvc(Arc::clone(&inner)),
             events: EventsSvc(Arc::clone(&inner)),
             oauth: OAuthSvc(Arc::clone(&inner)),
+            security_checks: SecurityChecksSvc(Arc::clone(&inner)),
             suppressions: SuppressionsSvc(Arc::clone(&inner)),
             usage: UsageSvc(Arc::clone(&inner)),
             inboxes: InboxesSvc(inner),

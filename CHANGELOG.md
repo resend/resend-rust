@@ -8,6 +8,11 @@ and this project adheres to
 
 ## Unreleased
 
+### Added
+
+- `security_checks.list()`, `security_checks.get()` and `security_checks.recheck()` for the
+  security checks API. `SecurityCheckId` holds the known check IDs as constants.
+
 ### Fixed
 
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
