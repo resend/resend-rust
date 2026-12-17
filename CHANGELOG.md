@@ -11,7 +11,8 @@ and this project adheres to
 ### Added
 
 - `Step::SkipRepeats` and `SkipRepeatsStepConfig` for the `skip_repeats` automation step, which
-  lets each contact through only once (`SkipRepeatsStepConfig::always()`) or once per window
+  lets each contact through once (`SkipRepeatsStepConfig::always()`, blocking repeats until the contact
+  stops reaching the step for 180 days) or once per window
   (`SkipRepeatsStepConfig::for_duration("7 days")`).
 
 ### Fixed
