@@ -568,12 +568,13 @@ pub mod types {
 #[allow(clippy::needless_return)]
 mod test {
     use crate::{
-        automations::types::{DelayStepConfig, SendEmailStepConfig, TriggerStepConfig},
+        automations::types::{SendEmailStepConfig, TriggerStepConfig},
         types::{Automation, AutomationStatus, Connection, CreateAutomationOptions, Step},
     };
 
     #[cfg(not(feature = "blocking"))]
     use crate::{
+        automations::types::DelayStepConfig,
         list_opts::ListOptions,
         test::{CLIENT, DebugResult},
         types::UpdateAutomationOptions,
