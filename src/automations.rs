@@ -6,8 +6,9 @@ use crate::{
     Config, Result,
     list_opts::{ListOptions, ListResponse},
     types::{
-        Automation, AutomationMinimal, AutomationRun, CreateAutomationOptions,
-        CreateAutomationResponse, DeleteAutomationResponse, DuplicateAutomationResponse,
+        Automation, AutomationMinimal, AutomationRun, CancelAutomationRunResponse,
+        CreateAutomationOptions, CreateAutomationResponse, DeleteAutomationResponse,
+        DuplicateAutomationResponse, RetryAutomationRunResponse, StopAutomationOptions,
         StopAutomationResponse, UpdateAutomationOptions, UpdateAutomationResponse,
     },
 };
@@ -84,9 +85,28 @@ impl AutomationsSvc {
     /// <https://resend.com/docs/api-reference/automations/stop-automation>
     #[maybe_async::maybe_async]
     pub async fn stop(&self, automation_id: &str) -> Result<StopAutomationResponse> {
+        self.stop_with_options(automation_id, StopAutomationOptions::default())
+            .await
+    }
+
+    /// Stop a running automation with options.
+    ///
+    /// Use [`StopAutomationOptions::with_drain`] to let runs in progress finish instead of
+    /// cancelling them.
+    ///
+    /// <https://resend.com/docs/api-reference/automations/stop-automation>
+    #[maybe_async::maybe_async]
+    pub async fn stop_with_options(
+        &self,
+        automation_id: &str,
+        options: StopAutomationOptions,
+    ) -> Result<StopAutomationResponse> {
         let path = format!("/automations/{automation_id}/stop");
 
-        let request = self.0.build(Method::POST, &path);
+        let mut request = self.0.build(Method::POST, &path);
+        if options.has_body() {
+            request = request.json(&options);
+        }
         let response = self.0.send(request).await?;
         let content = response.json::<StopAutomationResponse>().await?;
 
@@ -157,12 +177,46 @@ impl AutomationsSvc {
 
         Ok(content)
     }
+
+    /// Cancel a running or quota-exceeded automation run.
+    ///
+    /// <https://resend.com/docs/api-reference/automations/cancel-automation-run>
+    #[maybe_async::maybe_async]
+    pub async fn cancel_run(
+        &self,
+        automation_id: &str,
+        run_id: &str,
+    ) -> Result<CancelAutomationRunResponse> {
+        let path = format!("/automations/{automation_id}/runs/{run_id}/cancel");
+
+        let request = self.0.build(Method::POST, &path);
+        let response = self.0.send(request).await?;
+        let content = response.json::<CancelAutomationRunResponse>().await?;
+
+        Ok(content)
+    }
+
+    /// Retry a failed or quota-exceeded automation run.
+    ///
+    /// <https://resend.com/docs/api-reference/automations/retry-automation-run>
+    #[maybe_async::maybe_async]
+    pub async fn retry_run(
+        &self,
+        automation_id: &str,
+        run_id: &str,
+    ) -> Result<RetryAutomationRunResponse> {
+        let path = format!("/automations/{automation_id}/runs/{run_id}/retry");
+
+        let request = self.0.build(Method::POST, &path);
+        let response = self.0.send(request).await?;
+        let content = response.json::<RetryAutomationRunResponse>().await?;
+
+        Ok(content)
+    }
 }
 
 #[allow(unreachable_pub)]
 pub mod types {
-    use std::collections::HashMap;
-
     use serde::{Deserialize, Serialize};
     use serde_json::Value;
 
@@ -520,11 +574,50 @@ pub mod types {
         pub id: AutomationId,
     }
 
+    /// Options for stopping an automation, such as whether to drain runs in progress.
+    #[must_use]
+    #[derive(Debug, Clone, Copy, Serialize, Default, PartialEq, Eq)]
+    pub struct StopAutomationOptions {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        drain: Option<bool>,
+    }
+
+    impl StopAutomationOptions {
+        pub fn new() -> Self {
+            Self::default()
+        }
+
+        /// Let runs in progress finish instead of cancelling them. The automation becomes
+        /// `draining` until its last run ends, then `disabled`.
+        #[inline]
+        pub const fn with_drain(mut self, drain: bool) -> Self {
+            self.drain = Some(drain);
+            self
+        }
+
+        pub(crate) const fn has_body(self) -> bool {
+            self.drain.is_some()
+        }
+    }
+
     #[must_use]
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct StopAutomationResponse {
         pub id: AutomationId,
         pub status: AutomationStatus,
+    }
+
+    #[must_use]
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    pub struct CancelAutomationRunResponse {
+        pub id: AutomationRunId,
+        pub status: AutomationRunStatus,
+    }
+
+    #[must_use]
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    pub struct RetryAutomationRunResponse {
+        pub id: AutomationRunId,
     }
 
     #[must_use]
@@ -542,14 +635,19 @@ pub mod types {
     #[must_use]
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct AutomationRun {
-        id: AutomationRunId,
+        pub id: AutomationRunId,
         #[serde(skip_serializing_if = "Option::is_none")]
-        started_at: Option<String>,
+        pub started_at: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        completed_at: Option<String>,
-        created_at: String,
-        status: AutomationRunStatus,
-        trigger: Option<AutomationRunTrigger>,
+        pub completed_at: Option<String>,
+        pub created_at: String,
+        pub status: AutomationRunStatus,
+        /// Present on failed and skipped runs.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub status_reason: Option<String>,
+        /// The steps executed in this run. Empty for list items, which omit step details.
+        #[serde(default)]
+        pub steps: Vec<AutomationRunStep>,
     }
 
     #[non_exhaustive]
@@ -570,10 +668,31 @@ pub mod types {
 
     #[must_use]
     #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct AutomationRunTrigger {
-        event_name: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        payload: Option<HashMap<String, Value>>,
+    pub struct AutomationRunStep {
+        pub key: String,
+        pub r#type: String,
+        pub status: AutomationRunStepStatus,
+        pub started_at: Option<String>,
+        pub completed_at: Option<String>,
+        pub output: Option<Value>,
+        pub error: Option<Value>,
+        pub created_at: String,
+    }
+
+    #[non_exhaustive]
+    #[must_use]
+    #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+    #[serde(rename_all = "snake_case")]
+    pub enum AutomationRunStepStatus {
+        Pending,
+        Running,
+        Completed,
+        Failed,
+        Skipped,
+        Waiting,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 }
 
@@ -765,6 +884,43 @@ mod test {
     }
 
     #[test]
+    fn deserialize_run_with_steps() {
+        use crate::types::{AutomationRun, AutomationRunStepStatus};
+
+        let run: AutomationRun = serde_json::from_str(
+            r#"{
+              "object": "automation_run",
+              "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+              "status": "failed",
+              "status_reason": "missing_variable",
+              "started_at": "2026-10-01 12:00:00.000000+00",
+              "completed_at": "2026-10-01 12:00:05.000000+00",
+              "created_at": "2026-10-01 12:00:00.000000+00",
+              "steps": [
+                {
+                  "key": "trigger",
+                  "type": "trigger",
+                  "status": "completed",
+                  "started_at": "2026-10-01 12:00:00.000000+00",
+                  "completed_at": "2026-10-01 12:00:01.000000+00",
+                  "output": null,
+                  "error": null,
+                  "created_at": "2026-10-01 12:00:00.000000+00"
+                }
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(run.status_reason.as_deref(), Some("missing_variable"));
+        assert_eq!(run.steps.len(), 1);
+        let step = run.steps.first().expect("step should be present");
+        assert_eq!(step.key, "trigger");
+        assert_eq!(step.r#type, "trigger");
+        assert!(matches!(step.status, AutomationRunStepStatus::Completed));
+    }
+
+    #[test]
     fn skip_repeats_round_trip() {
         use crate::types::SkipRepeatsStepConfig;
 
@@ -882,6 +1038,53 @@ mod test {
             }))
             .is_err()
         );
+    }
+
+    #[test]
+    fn serialize_stop_automation_options() {
+        use crate::types::StopAutomationOptions;
+
+        assert_eq!(
+            serde_json::to_value(StopAutomationOptions::default()).unwrap(),
+            serde_json::json!({})
+        );
+        assert_eq!(
+            serde_json::to_value(StopAutomationOptions::new().with_drain(true)).unwrap(),
+            serde_json::json!({ "drain": true })
+        );
+        assert_eq!(
+            serde_json::to_value(StopAutomationOptions::new().with_drain(false)).unwrap(),
+            serde_json::json!({ "drain": false })
+        );
+    }
+
+    #[test]
+    fn deserialize_run_action_responses() {
+        use crate::automations::types::AutomationRunStatus;
+        use crate::types::{CancelAutomationRunResponse, RetryAutomationRunResponse};
+
+        let cancelled: CancelAutomationRunResponse = serde_json::from_str(
+            r#"{
+              "object": "automation_run",
+              "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+              "status": "cancelled"
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            cancelled.id.as_ref(),
+            "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        );
+        assert!(matches!(cancelled.status, AutomationRunStatus::Cancelled));
+
+        let retried: RetryAutomationRunResponse = serde_json::from_str(
+            r#"{
+              "object": "automation_run",
+              "id": "f7e6d5c4-b3a2-4190-8f7e-6d5c4b3a2190"
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(retried.id.as_ref(), "f7e6d5c4-b3a2-4190-8f7e-6d5c4b3a2190");
     }
 
     #[test]
@@ -1022,6 +1225,120 @@ mod test {
         // Delete
         let automation = resend.automations.delete(&automation.id).await?;
         assert!(automation.deleted);
+
+        Ok(())
+    }
+
+    #[tokio_shared_rt::test(shared = true)]
+    #[serial_test::serial]
+    #[cfg(not(feature = "blocking"))]
+    async fn cancel_and_retry_run() -> DebugResult<()> {
+        use crate::types::{
+            AutomationRunStatus, ContactIdOrEmail, CreateContactOptions, CreateEventOptions,
+            SendEventOptions, StopAutomationOptions,
+        };
+
+        let resend = &*CLIENT;
+        let suffix = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock is before the Unix epoch")
+            .as_millis();
+        let event_name = format!("resend_rust_automation_{suffix}");
+        let contact_email = format!("resend-rust-{suffix}@gmail.com");
+
+        let event = resend
+            .events
+            .create(CreateEventOptions {
+                name: event_name.clone(),
+                schema: serde_json::json!({ "plan": "string" }),
+            })
+            .await?;
+        let event_id = event.id;
+        let contact = resend
+            .contacts
+            .create(CreateContactOptions::new(&contact_email))
+            .await?;
+        let automation = resend
+            .automations
+            .create(CreateAutomationOptions {
+                name: format!("resend-rust automation {suffix}"),
+                status: AutomationStatus::Enabled,
+                steps: vec![
+                    Step::Trigger {
+                        key: "trigger".to_owned(),
+                        config: TriggerStepConfig {
+                            event_name: event_name.clone(),
+                        },
+                    },
+                    Step::Delay {
+                        key: "delay".to_owned(),
+                        config: DelayStepConfig {
+                            duration: "1 hour".to_owned(),
+                        },
+                    },
+                ],
+                connections: vec![Connection::new("trigger", "delay")],
+            })
+            .await?;
+
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let _sent = resend
+            .events
+            .send(SendEventOptions {
+                event: event_name,
+                contact_id_or_email: ContactIdOrEmail::ContactId(contact.to_string()),
+                payload: serde_json::json!({ "plan": "pro" }),
+            })
+            .await?;
+
+        let mut run_id = None;
+        for _ in 0..10 {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            let runs = resend
+                .automations
+                .list_runs(&automation.id, None, ListOptions::default())
+                .await?;
+            if let Some(run) = runs.data.into_iter().next() {
+                run_id = Some(run.id.to_string());
+                break;
+            }
+        }
+        let run_id = run_id.expect("automation run was not created");
+
+        let run = resend.automations.get_run(&automation.id, &run_id).await?;
+        assert_eq!(run.id.as_ref(), run_id);
+        assert!(!run.steps.is_empty(), "run details should include steps");
+
+        let cancelled = resend
+            .automations
+            .cancel_run(&automation.id, &run_id)
+            .await?;
+        assert_eq!(cancelled.id.as_ref(), run_id);
+        assert!(matches!(cancelled.status, AutomationRunStatus::Cancelled));
+
+        // Cancelled runs cannot be retried; this still exercises the live retry endpoint and its
+        // 422 error mapping. Successful retry response parsing is covered by unit tests.
+        let retry = resend.automations.retry_run(&automation.id, &run_id).await;
+        assert!(matches!(
+            retry,
+            Err(crate::Error::Resend { status: 422, .. })
+        ));
+
+        let stopped = resend
+            .automations
+            .stop_with_options(
+                &automation.id,
+                StopAutomationOptions::new().with_drain(true),
+            )
+            .await?;
+        assert_eq!(stopped.id, automation.id);
+        std::thread::sleep(std::time::Duration::from_secs(2));
+
+        let deleted = resend.automations.delete(&automation.id).await?;
+        assert!(deleted.deleted);
+        let deleted = resend.contacts.delete(&contact).await?;
+        assert!(deleted);
+        let _deleted = resend.events.delete(&event_id).await?;
 
         Ok(())
     }

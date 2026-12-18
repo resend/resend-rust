@@ -121,12 +121,13 @@ pub mod types {
     };
     pub use super::automations::types::{
         AddToSegmentStepConfig, Automation, AutomationId, AutomationMinimal, AutomationRun,
-        AutomationRunId, AutomationStatus, AutomationTemplate, Connection, ConnectionType,
-        CreateAutomationOptions, CreateAutomationResponse, DelayStepConfig,
-        DeleteAutomationResponse, DuplicateAutomationResponse, SendEmailStepConfig,
-        SkipRepeatsStepConfig, Step, StopAutomationResponse, TopicUpdateStepConfig,
-        TriggerStepConfig, UpdateAutomationOptions, UpdateAutomationResponse,
-        WaitForEventStepConfig,
+        AutomationRunId, AutomationRunStatus, AutomationRunStep, AutomationRunStepStatus,
+        AutomationStatus, AutomationTemplate, CancelAutomationRunResponse, Connection,
+        ConnectionType, CreateAutomationOptions, CreateAutomationResponse, DelayStepConfig,
+        DeleteAutomationResponse, DuplicateAutomationResponse, RetryAutomationRunResponse,
+        SendEmailStepConfig, SkipRepeatsStepConfig, Step, StopAutomationOptions,
+        StopAutomationResponse, TopicUpdateStepConfig, TriggerStepConfig, UpdateAutomationOptions,
+        UpdateAutomationResponse, WaitForEventStepConfig,
     };
     pub use super::batch::types::{
         BatchValidation, PermissiveBatchErrors, SendEmailBatchPermissiveResponse,
