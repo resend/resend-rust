@@ -8082,7 +8082,7 @@ components:
           $ref: '#/components/schemas/AutomationContactUpdateStepConfig'
     AutomationGenericStep:
       type: object
-      description: A `trigger`, `delay`, `wait_for_event`, `condition`, `contact_delete`, `add_to_segment`, `skip_repeats` or `topic_update` step.
+      description: A `trigger`, `delay`, `wait_for_event`, `condition`, `contact_delete` or `add_to_segment` step.
       required:
         - key
         - type
@@ -8101,7 +8101,6 @@ components:
             - contact_delete
             - add_to_segment
             - skip_repeats
-            - topic_update
           description: The type of automation step.
         config:
           type: object
@@ -8114,7 +8113,6 @@ components:
             - **condition**: A rule tree with `type` (`rule`, `and`, `or`), `field`, `operator`, and `value`
             - **contact_delete**: `{}`
             - **add_to_segment**: `{ segment_id: string }`
-            - **topic_update**: `{ topic_id: string, subscription: "opt_in" | "opt_out" }`
     VariableRef:
       type: object
       description: >-
@@ -8258,7 +8256,6 @@ components:
             - contact_delete
             - add_to_segment
             - skip_repeats
-            - topic_update
           description: The type of automation step.
         config:
           type: object
@@ -8267,7 +8264,6 @@ components:
             For `delay` steps, config contains `{ duration: string }` with a human-readable duration (e.g. `"30 minutes"`).
             For `wait_for_event` steps, config contains `{ event_name: string, timeout?: string, filter_rule?: object }` where `timeout` is a human-readable duration.
             For `skip_repeats` steps, config contains `{ skip: "always" }` or `{ skip: "for", duration: string }` with a human-readable duration.
-            For `topic_update` steps, config contains `{ topic_id: string, subscription: "opt_in" | "opt_out" }`.
     AutomationConnection:
       type: object
       description: A connection between two steps in the automation graph.
@@ -8529,7 +8525,6 @@ components:
             - contact_delete
             - add_to_segment
             - skip_repeats
-            - topic_update
           description: The type of automation step.
         status:
           type: string
