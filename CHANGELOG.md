@@ -25,6 +25,8 @@ and this project adheres to
   `null`; `Template::updated_at` is then an empty string.
 - `EmailTemplate::variables` is now omitted from request bodies when unset instead of being
   serialized as `null`.
+- 429 responses for `daily_search_quota_exceeded` and `run_quota_exceeded` are now returned as
+  `Error::Resend` instead of `Error::RateLimit`, so they are no longer retried.
 
 ## [0.42.0] - 2026-12-12
 
