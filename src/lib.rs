@@ -121,9 +121,9 @@ pub mod types {
     };
     pub use super::automations::types::{
         AddToSegmentStepConfig, Automation, AutomationId, AutomationMinimal, AutomationRun,
-        AutomationRunId, AutomationRunStatus, AutomationRunTrigger, AutomationStatus,
-        AutomationTemplate, CancelAutomationRunResponse, Connection, ConnectionType,
-        CreateAutomationOptions, CreateAutomationResponse, DelayStepConfig,
+        AutomationRunId, AutomationRunStatus, AutomationRunStep, AutomationRunStepStatus,
+        AutomationStatus, AutomationTemplate, CancelAutomationRunResponse, Connection,
+        ConnectionType, CreateAutomationOptions, CreateAutomationResponse, DelayStepConfig,
         DeleteAutomationResponse, DuplicateAutomationResponse, RetryAutomationRunResponse,
         SendEmailStepConfig, SkipRepeatsStepConfig, Step, StopAutomationOptions,
         StopAutomationResponse, TopicUpdateStepConfig, TriggerStepConfig, UpdateAutomationOptions,

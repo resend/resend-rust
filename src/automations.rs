@@ -217,8 +217,6 @@ impl AutomationsSvc {
 
 #[allow(unreachable_pub)]
 pub mod types {
-    use std::collections::HashMap;
-
     use serde::{Deserialize, Serialize};
     use serde_json::Value;
 
@@ -644,7 +642,12 @@ pub mod types {
         pub completed_at: Option<String>,
         pub created_at: String,
         pub status: AutomationRunStatus,
-        pub trigger: Option<AutomationRunTrigger>,
+        /// Present on failed and skipped runs.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub status_reason: Option<String>,
+        /// The steps executed in this run. Empty for list items, which omit step details.
+        #[serde(default)]
+        pub steps: Vec<AutomationRunStep>,
     }
 
     #[non_exhaustive]
@@ -665,10 +668,31 @@ pub mod types {
 
     #[must_use]
     #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct AutomationRunTrigger {
-        pub event_name: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub payload: Option<HashMap<String, Value>>,
+    pub struct AutomationRunStep {
+        pub key: String,
+        pub r#type: String,
+        pub status: AutomationRunStepStatus,
+        pub started_at: Option<String>,
+        pub completed_at: Option<String>,
+        pub output: Option<Value>,
+        pub error: Option<Value>,
+        pub created_at: String,
+    }
+
+    #[non_exhaustive]
+    #[must_use]
+    #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+    #[serde(rename_all = "snake_case")]
+    pub enum AutomationRunStepStatus {
+        Pending,
+        Running,
+        Completed,
+        Failed,
+        Skipped,
+        Waiting,
+        /// A status this version of the SDK does not recognize.
+        #[serde(other)]
+        Unknown,
     }
 }
 
@@ -857,6 +881,43 @@ mod test {
                 std::mem::discriminant(&expected)
             );
         }
+    }
+
+    #[test]
+    fn deserialize_run_with_steps() {
+        use crate::types::{AutomationRun, AutomationRunStepStatus};
+
+        let run: AutomationRun = serde_json::from_str(
+            r#"{
+              "object": "automation_run",
+              "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+              "status": "failed",
+              "status_reason": "missing_variable",
+              "started_at": "2026-10-01 12:00:00.000000+00",
+              "completed_at": "2026-10-01 12:00:05.000000+00",
+              "created_at": "2026-10-01 12:00:00.000000+00",
+              "steps": [
+                {
+                  "key": "trigger",
+                  "type": "trigger",
+                  "status": "completed",
+                  "started_at": "2026-10-01 12:00:00.000000+00",
+                  "completed_at": "2026-10-01 12:00:01.000000+00",
+                  "output": null,
+                  "error": null,
+                  "created_at": "2026-10-01 12:00:00.000000+00"
+                }
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(run.status_reason.as_deref(), Some("missing_variable"));
+        assert_eq!(run.steps.len(), 1);
+        let step = run.steps.first().expect("step should be present");
+        assert_eq!(step.key, "trigger");
+        assert_eq!(step.r#type, "trigger");
+        assert!(matches!(step.status, AutomationRunStepStatus::Completed));
     }
 
     #[test]
@@ -1243,6 +1304,10 @@ mod test {
             }
         }
         let run_id = run_id.expect("automation run was not created");
+
+        let run = resend.automations.get_run(&automation.id, &run_id).await?;
+        assert_eq!(run.id.as_ref(), run_id);
+        assert!(!run.steps.is_empty(), "run details should include steps");
 
         let cancelled = resend
             .automations

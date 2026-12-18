@@ -19,9 +19,10 @@ and this project adheres to
 - `Step::TopicUpdate` and `TopicUpdateStepConfig` for the `topic_update` automation step, which
   sets one topic subscription (`SubscriptionType::OptIn` or `SubscriptionType::OptOut`).
 - `automations.cancel_run()`, `automations.retry_run()`, and `automations.stop_with_options()`
-  with `StopAutomationOptions::with_drain()` for cancelling, retrying, or draining automation
-  runs. `AutomationRun` and `AutomationRunTrigger` fields are now public, and
-  `AutomationRunStatus` / `AutomationRunTrigger` are re-exported from `resend_rs::types`.
+  with `StopAutomationOptions::new().with_drain(true)` for cancelling, retrying, or draining
+  automation runs. `AutomationRun` fields are now public and include `status_reason` and `steps`;
+  `AutomationRunStatus`, `AutomationRunStep`, and `AutomationRunStepStatus` are re-exported from
+  `resend_rs::types`.
 
 ### Fixed
 
