@@ -258,18 +258,6 @@ pub mod types {
         /// [`Error::RateLimit`](crate::Error::RateLimit).
         RateLimitExceeded,
 
-        /// 429 Too Many Requests.
-        ///
-        /// - `run_quota_exceeded`
-        ///
-        /// You have reached your plan’s automation run limit.
-        ///
-        /// [Upgrade your plan] to increase the automation run limit, or on a paid plan turn on [pay-as-you-go] for automation runs. Then retry the run.
-        ///
-        /// [Upgrade your plan]: https://resend.com/settings/billing
-        /// [pay-as-you-go]: https://resend.com/settings/usage
-        RunQuotaExceeded,
-
         /// 500 Internal Server Error
         ///
         /// - `application_error`
@@ -304,6 +292,18 @@ pub mod types {
         ///
         /// [status page]: https://resend-status.com/
         ServiceUnavailable,
+
+        /// 429 Too Many Requests.
+        ///
+        /// - `run_quota_exceeded`
+        ///
+        /// You have reached your plan’s automation run limit.
+        ///
+        /// [Upgrade your plan] to increase the automation run limit, or on a paid plan turn on [pay-as-you-go] for automation runs. Then retry the run.
+        ///
+        /// [Upgrade your plan]: https://resend.com/settings/billing
+        /// [pay-as-you-go]: https://resend.com/settings/usage
+        RunQuotaExceeded,
     }
 
     impl From<ErrorResponse> for ErrorKind {

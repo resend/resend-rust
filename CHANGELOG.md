@@ -8,6 +8,8 @@ and this project adheres to
 
 ## Unreleased
 
+<!--## [0.42.1] - 2026-12-17-->
+
 ### Added
 
 - `Step::SkipRepeats` and `SkipRepeatsStepConfig` for the `skip_repeats` automation step, which
@@ -865,6 +867,8 @@ Disabled `reqwest`'s default features and enabled `rustls-tls`.
 ## [0.1.0] - 2023-07-10
 
 Initial release.
+
+<!--[0.42.1]: https://crates.io/crates/resend-rs/0.42.1-->
 
 [0.42.0]: https://crates.io/crates/resend-rs/0.42.0
 [0.41.0]: https://crates.io/crates/resend-rs/0.41.0
