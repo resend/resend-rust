@@ -18,6 +18,10 @@ and this project adheres to
   (`SkipRepeatsStepConfig::for_duration("7 days")`).
 - `Step::TopicUpdate` and `TopicUpdateStepConfig` for the `topic_update` automation step, which
   sets one topic subscription (`SubscriptionType::OptIn` or `SubscriptionType::OptOut`).
+- `automations.cancel_run()`, `automations.retry_run()`, and `automations.stop_with_options()`
+  with `StopAutomationOptions::with_drain()` for cancelling, retrying, or draining automation
+  runs. `AutomationRun` and `AutomationRunTrigger` fields are now public, and
+  `AutomationRunStatus` / `AutomationRunTrigger` are re-exported from `resend_rs::types`.
 
 ### Fixed
 
