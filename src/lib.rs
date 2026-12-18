@@ -124,8 +124,9 @@ pub mod types {
         AutomationRunId, AutomationStatus, AutomationTemplate, Connection, ConnectionType,
         CreateAutomationOptions, CreateAutomationResponse, DelayStepConfig,
         DeleteAutomationResponse, DuplicateAutomationResponse, SendEmailStepConfig,
-        SkipRepeatsStepConfig, Step, StopAutomationResponse, TriggerStepConfig,
-        UpdateAutomationOptions, UpdateAutomationResponse, WaitForEventStepConfig,
+        SkipRepeatsStepConfig, Step, StopAutomationResponse, TopicUpdateStepConfig,
+        TriggerStepConfig, UpdateAutomationOptions, UpdateAutomationResponse,
+        WaitForEventStepConfig,
     };
     pub use super::batch::types::{
         BatchValidation, PermissiveBatchErrors, SendEmailBatchPermissiveResponse,

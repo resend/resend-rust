@@ -16,6 +16,8 @@ and this project adheres to
   lets each contact through once (`SkipRepeatsStepConfig::always()`, blocking repeats until the contact
   stops reaching the step for 180 days) or once per window
   (`SkipRepeatsStepConfig::for_duration("7 days")`).
+- `Step::TopicUpdate` and `TopicUpdateStepConfig` for the `topic_update` automation step, which
+  sets one topic subscription (`SubscriptionType::OptIn` or `SubscriptionType::OptOut`).
 
 ### Fixed
 

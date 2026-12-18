@@ -166,6 +166,8 @@ pub mod types {
     use serde::{Deserialize, Serialize};
     use serde_json::Value;
 
+    use crate::topics::types::SubscriptionType;
+
     crate::define_id_type!(AutomationId);
     crate::define_id_type!(AutomationRunId);
 
@@ -235,6 +237,10 @@ pub mod types {
         SkipRepeats {
             key: String,
             config: SkipRepeatsStepConfig,
+        },
+        TopicUpdate {
+            key: String,
+            config: TopicUpdateStepConfig,
         },
         /// A step type this version of the SDK does not recognize.
         #[serde(other)]
@@ -385,6 +391,14 @@ pub mod types {
                 duration: duration.into(),
             }
         }
+    }
+
+    /// Sets the running contact's subscription for one topic.
+    #[must_use]
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    pub struct TopicUpdateStepConfig {
+        pub topic_id: String,
+        pub subscription: SubscriptionType,
     }
 
     #[must_use]
@@ -820,6 +834,54 @@ mod test {
             Some(Step::SkipRepeats { key, config: SkipRepeatsStepConfig::For { duration } })
                 if key == "once" && duration == "30 days"
         ));
+    }
+
+    #[test]
+    fn topic_update_round_trip() {
+        use crate::automations::types::TopicUpdateStepConfig;
+        use crate::types::SubscriptionType;
+
+        for (subscription, expected) in [
+            (SubscriptionType::OptIn, "opt_in"),
+            (SubscriptionType::OptOut, "opt_out"),
+        ] {
+            let step = Step::TopicUpdate {
+                key: "prefs".to_owned(),
+                config: TopicUpdateStepConfig {
+                    topic_id: "b6d24b8e-af0b-4c3c-be0c-359bbd97381e".to_owned(),
+                    subscription,
+                },
+            };
+            let json = serde_json::to_value(&step).unwrap();
+            assert_eq!(
+                json,
+                serde_json::json!({
+                    "type": "topic_update",
+                    "key": "prefs",
+                    "config": {
+                        "topic_id": "b6d24b8e-af0b-4c3c-be0c-359bbd97381e",
+                        "subscription": expected,
+                    }
+                })
+            );
+
+            let parsed: Step = serde_json::from_value(json).unwrap();
+            assert!(matches!(
+                &parsed,
+                Step::TopicUpdate { key, config }
+                    if key == "prefs"
+                        && config.topic_id == "b6d24b8e-af0b-4c3c-be0c-359bbd97381e"
+                        && config.subscription == subscription
+            ));
+        }
+
+        assert!(
+            serde_json::from_value::<TopicUpdateStepConfig>(serde_json::json!({
+                "topic_id": "b6d24b8e-af0b-4c3c-be0c-359bbd97381e",
+                "subscription": "subscribed"
+            }))
+            .is_err()
+        );
     }
 
     #[test]
