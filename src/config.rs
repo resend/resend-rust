@@ -364,13 +364,17 @@ impl Config {
 
     /// Builds the error for a 429 response.
     ///
-    /// Quota errors (`daily_quota_exceeded`, `monthly_quota_exceeded`) are returned as
-    /// [`Error::Resend`] since retrying won't help; anything else is a [`Error::RateLimit`].
+    /// Quota errors (`daily_quota_exceeded`, `daily_search_quota_exceeded`,
+    /// `monthly_quota_exceeded`, `run_quota_exceeded`) are returned as [`Error::Resend`] since
+    /// retrying won't help; anything else is a [`Error::RateLimit`].
     fn too_many_requests_error(headers: &reqwest::header::HeaderMap, body: String) -> Error {
         if let Ok(error) = serde_json::from_str::<ErrorResponse>(&body)
             && matches!(
                 error.kind(),
-                ErrorKind::DailyQuotaExceeded | ErrorKind::MonthlyQuotaExceeded
+                ErrorKind::DailyQuotaExceeded
+                    | ErrorKind::DailySearchQuotaExceeded
+                    | ErrorKind::MonthlyQuotaExceeded
+                    | ErrorKind::RunQuotaExceeded
             )
         {
             return Error::Resend {
@@ -580,7 +584,12 @@ mod test {
         let headers = reqwest::header::HeaderMap::new();
         for (name, kind) in [
             ("daily_quota_exceeded", ErrorKind::DailyQuotaExceeded),
+            (
+                "daily_search_quota_exceeded",
+                ErrorKind::DailySearchQuotaExceeded,
+            ),
             ("monthly_quota_exceeded", ErrorKind::MonthlyQuotaExceeded),
+            ("run_quota_exceeded", ErrorKind::RunQuotaExceeded),
         ] {
             let body = format!(r#"{{"statusCode":429,"name":"{name}","message":"quota"}}"#);
             let error = Config::too_many_requests_error(&headers, body);
