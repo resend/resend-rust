@@ -895,7 +895,6 @@ pub mod types {
     }
 
     #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
-    #[serde(rename_all = "snake_case")]
     pub enum DomainClaimRecordType {
         #[allow(clippy::upper_case_acronyms)]
         TXT,
@@ -1266,6 +1265,38 @@ mod test {
         assert_eq!(
             serde_json::to_value(scoped).expect("serializes"),
             serde_json::json!({ "scope": ["forge"] })
+        );
+    }
+
+    #[test]
+    fn deserialize_domain_claim() {
+        use crate::domains::types::{DomainClaim, DomainClaimRecordType, DomainClaimStatus};
+
+        let claim: DomainClaim = serde_json::from_value(serde_json::json!({
+            "object": "domain_claim",
+            "id": "dc_123",
+            "name": "example.com",
+            "status": "pending",
+            "domain_id": null,
+            "region": "us-east-1",
+            "record": {
+                "type": "TXT",
+                "name": "example.com",
+                "value": "resend-domain-verification=abc123",
+                "ttl": "Auto"
+            },
+            "blocked_reason": null,
+            "failure_reason": null,
+            "created_at": "2026-01-01T00:00:00Z",
+            "expires_at": "2026-01-08T00:00:00Z"
+        }))
+        .expect("domain claim deserializes");
+
+        assert!(matches!(claim.status, DomainClaimStatus::Pending));
+        assert!(matches!(claim.record.r#type, DomainClaimRecordType::TXT));
+        assert_eq!(
+            serde_json::to_value(claim.record.r#type).expect("serializes"),
+            serde_json::json!("TXT")
         );
     }
 }
