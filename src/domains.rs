@@ -515,7 +515,7 @@ pub mod types {
         DomainSpfRecord(DomainSpfRecord),
         #[serde(rename = "DKIM")]
         DomainDkimRecord(DomainDkimRecord),
-        #[serde(rename = "Receiving MX")]
+        #[serde(rename = "Receiving MX", alias = "Receiving")]
         ReceivingRecord(ReceivingRecord),
         #[serde(rename = "Tracking")]
         TrackingRecord(TrackingRecord),
@@ -1267,5 +1267,29 @@ mod test {
             serde_json::to_value(scoped).expect("serializes"),
             serde_json::json!({ "scope": ["forge"] })
         );
+    }
+
+    #[test]
+    fn deserialize_receiving_record() {
+        use crate::domains::types::DomainRecord;
+
+        // REST responses use `Receiving`, `domain.*` webhooks document `Receiving MX`.
+        for record in ["Receiving", "Receiving MX"] {
+            let parsed: DomainRecord = serde_json::from_value(serde_json::json!({
+                "record": record,
+                "name": "inbound",
+                "value": "inbound-smtp.us-east-1.amazonaws.com",
+                "type": "MX",
+                "ttl": "Auto",
+                "status": "not_started",
+                "priority": 10
+            }))
+            .expect("domain record deserializes");
+
+            assert!(
+                matches!(parsed, DomainRecord::ReceivingRecord(_)),
+                "{record}: {parsed:?}"
+            );
+        }
     }
 }
