@@ -26,6 +26,8 @@ and this project adheres to
 
 ### Fixed
 
+- Domain records with `"record": "Receiving"`, as returned by the domains API, are now parsed as
+  `DomainRecord::ReceivingRecord` instead of `DomainRecord::Unknown`.
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
   is reported as `EmailEvent::Unknown`.
 - `templates.get()` and `templates.list()` no longer fail to deserialize when `updated_at` is
