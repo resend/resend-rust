@@ -240,11 +240,15 @@ impl Default for Resend {
     /// - Panics if `RESEND_API_KEY` is missing or isn't valid Unicode.
     /// - Panics if the environment variable `RESEND_BASE_URL` is set but is not a valid `URL`.
     fn default() -> Self {
-        let Ok(api_key) = env::var("RESEND_API_KEY") else {
-            panic!("Set the RESEND_API_KEY environment variable before calling Resend::default()");
-        };
-
-        Self::new(api_key.as_str())
+        match env::var("RESEND_API_KEY") {
+            Ok(api_key) => Self::new(&api_key),
+            Err(env::VarError::NotPresent) => {
+                panic!(
+                    "Set the RESEND_API_KEY environment variable before calling Resend::default()"
+                )
+            }
+            Err(env::VarError::NotUnicode(_)) => panic!("RESEND_API_KEY must be valid Unicode"),
+        }
     }
 }
 
