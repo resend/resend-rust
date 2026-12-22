@@ -179,6 +179,7 @@ impl Resend {
     ///
     /// #[tokio::main]
     /// async fn main() {
+    ///   // Reads RESEND_API_KEY from the environment
     ///   let resend = Resend::default();
     ///
     ///   let query = resend_rs::json!({
@@ -232,15 +233,16 @@ impl Resend {
 }
 
 impl Default for Resend {
-    /// Creates a new [`Resend`] client from the `RESEND_API_KEY` environment variable .
+    /// Creates a new [`Resend`] client from the `RESEND_API_KEY` environment variable.
     ///
     /// ### Panics
     ///
-    /// - Panics if the environment variable `RESEND_API_KEY` is not set.
+    /// - Panics if `RESEND_API_KEY` is missing or isn't valid Unicode.
     /// - Panics if the environment variable `RESEND_BASE_URL` is set but is not a valid `URL`.
     fn default() -> Self {
-        let api_key = env::var("RESEND_API_KEY")
-            .expect("env variable `RESEND_API_KEY` should be a valid API key");
+        let Ok(api_key) = env::var("RESEND_API_KEY") else {
+            panic!("Set the RESEND_API_KEY environment variable before calling Resend::default()");
+        };
 
         Self::new(api_key.as_str())
     }

@@ -52,9 +52,8 @@ use crate::Resend;
 ///      .build()
 ///      .unwrap();
 ///
-/// // Make sure to not store secrets in code, instead consider using crates like `dotenvy`
-/// // or `secrecy`.
-/// let _config = ConfigBuilder::new("re_...")
+/// let api_key = std::env::var("RESEND_API_KEY").expect("Set RESEND_API_KEY in your environment");
+/// let _config = ConfigBuilder::new(api_key)
 ///     // this can be your proxy's url (if any) or a test server url which
 ///     // is intercepting request and allows to inspect them later on
 ///     .base_url("http://wiremock:35353".parse().unwrap())
@@ -149,7 +148,8 @@ impl ConfigBuilder {
     ///     // .with(reqwest_tracing::TracingMiddleware::default())
     ///     .build();
     ///
-    /// let config = ConfigBuilder::new("re_...")
+    /// let api_key = std::env::var("RESEND_API_KEY").expect("Set RESEND_API_KEY in your environment");
+    /// let config = ConfigBuilder::new(api_key)
     ///     .middleware_client(client)
     ///     .build();
     /// ```

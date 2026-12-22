@@ -1,7 +1,7 @@
-//! Run this example with:
+//! Set `RESEND_API_KEY` in your environment, then run:
 //!
 //! ```sh
-//! RESEND_API_KEY=re_your_api_key cargo run --example custom-config
+//! cargo run --example custom-config
 //! ```
 
 #[cfg(feature = "blocking")]
@@ -19,9 +19,8 @@ async fn main() -> anyhow::Result<()> {
 
     const EMAIL_SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
-    let api_key = std::env::var("RESEND_API_KEY").context(
-        "RESEND_API_KEY is expected in the environment for this example to run properly",
-    )?;
+    let api_key = std::env::var("RESEND_API_KEY")
+        .context("Set RESEND_API_KEY in your environment before running this example")?;
 
     let resend = Resend::with_config(
         Config::builder(api_key)

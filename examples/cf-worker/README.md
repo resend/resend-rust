@@ -6,6 +6,9 @@ Get `worker-build` with
 cargo install worker-build
 ```
 
+Set `RESEND_API_KEY` as a [Worker secret](https://developers.cloudflare.com/workers/configuration/secrets/).
+For local development, set it in `.dev.vars` next to `wrangler.toml`. Keep that file out of Git.
+
 Build & run with:
 
 ```sh
