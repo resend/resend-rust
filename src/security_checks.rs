@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::{
     Config, Result,
     list_opts::ListResponse,
-    types::{RecheckSecurityChecksResponse, SecurityCheck},
+    types::{RecheckSecurityChecksResponse, SecurityCheck, SecurityCheckFinding},
 };
 
 /// `Resend` APIs for `/security-checks` endpoints.
@@ -42,8 +42,31 @@ impl SecurityChecksSvc {
         Ok(content)
     }
 
-    /// Requests a new run of every security check. Returns a rate limit error when a
-    /// recheck was requested or finished in the last 15 seconds.
+    /// Retrieves the API keys, apps, or client versions that a security check flags.
+    ///
+    /// Up to 250 findings. [`SecurityCheck::finding_count`] is the full number.
+    ///
+    /// <https://resend.com/docs/api-reference/security-checks/list-security-check-findings>
+    #[maybe_async::maybe_async]
+    pub async fn list_findings(
+        &self,
+        security_check_id: &str,
+    ) -> Result<ListResponse<SecurityCheckFinding>> {
+        let security_check_id = urlencoding::encode(security_check_id);
+        let path = format!("/security-checks/{security_check_id}/findings");
+
+        let request = self.0.build(Method::GET, &path);
+        let response = self.0.send(request).await?;
+        let content = response
+            .json::<ListResponse<SecurityCheckFinding>>()
+            .await?;
+
+        Ok(content)
+    }
+
+    /// Requests a new run of every security check. No new run starts when a recheck was
+    /// requested or finished in the last 15 seconds. Returns a rate limit error after 10
+    /// rechecks in an hour or 50 in a day.
     ///
     /// <https://resend.com/docs/api-reference/security-checks/run-security-checks>
     #[maybe_async::maybe_async]
@@ -80,15 +103,15 @@ pub mod types {
         pub id: SecurityCheckId,
         pub severity: SecurityCheckSeverity,
         pub status: SecurityCheckStatus,
-        pub title: String,
+        pub name: String,
         pub description: String,
         pub criteria: String,
         pub dashboard_url: Option<String>,
-        pub evaluated_at: Option<String>,
+        pub updated_at: Option<String>,
         pub status_changed_at: Option<String>,
-        /// Total number of findings, which can be larger than `findings.len()`.
+        /// How many API keys, apps, client versions, or members the check flags. List the
+        /// check's findings to see them. Members are only listed in the dashboard.
         pub finding_count: u32,
-        pub findings: Vec<SecurityCheckFinding>,
     }
 
     /// How much a security check counts toward the security score.
@@ -157,8 +180,12 @@ pub mod types {
 #[allow(clippy::needless_return)]
 mod test {
     use crate::types::{
-        SecurityCheck, SecurityCheckFinding, SecurityCheckId, SecurityCheckSeverity,
-        SecurityCheckStatus,
+        SecurityCheck, SecurityCheckId, SecurityCheckSeverity, SecurityCheckStatus,
+    };
+    #[cfg(not(feature = "blocking"))]
+    use crate::{
+        list_opts::ListResponse,
+        types::{ErrorKind, SecurityCheckFinding},
     };
 
     #[test]
@@ -168,43 +195,22 @@ mod test {
             "id": "sdks.up_to_date",
             "severity": "medium",
             "status": "failed",
-            "title": "Resend client versions",
+            "name": "Resend client versions",
             "description": "Some requests use an old Resend SDK or CLI.",
             "criteria": "Every SDK and CLI version needs to be current.",
             "dashboard_url": "https://resend.com/settings/security",
-            "evaluated_at": "2026-12-10 03:00:00+00",
+            "updated_at": "2026-12-10 03:00:00+00",
             "status_changed_at": "2026-12-03 03:00:00+00",
-            "finding_count": 3,
-            "findings": [
-                { "object": "sdk_version", "id": "resend-node@3.2.0", "name": "resend-node 3.2.0",
-                  "latest_version": "6.48.0", "api_key_names": ["ci-deploy"], "caller_count": 3 },
-                { "object": "sdk_version", "id": "resend-python@1.0.0", "name": "resend-python 1.0.0",
-                  "latest_version": null, "api_key_names": null, "caller_count": null },
-                { "object": "webhook", "id": "x", "name": "y" }
-            ]
+            "finding_count": 3
         }"#;
 
         let check: SecurityCheck = serde_json::from_str(json).expect("security check deserializes");
         assert_eq!(&*check.id, SecurityCheckId::SDKS_UP_TO_DATE);
         assert_eq!(check.severity, SecurityCheckSeverity::Medium);
         assert_eq!(check.status, SecurityCheckStatus::Failed);
-
-        let Some(SecurityCheckFinding::SdkVersion { caller_count, .. }) = check.findings.first()
-        else {
-            panic!("expected an sdk_version finding");
-        };
-        assert_eq!(*caller_count, Some(3));
-
-        let Some(SecurityCheckFinding::SdkVersion { latest_version, .. }) = check.findings.get(1)
-        else {
-            panic!("expected an sdk_version finding");
-        };
-        assert_eq!(*latest_version, None);
-
-        assert!(matches!(
-            check.findings.get(2),
-            Some(SecurityCheckFinding::Unrecognized)
-        ));
+        assert_eq!(check.name, "Resend client versions");
+        assert_eq!(check.updated_at.as_deref(), Some("2026-12-10 03:00:00+00"));
+        assert_eq!(check.finding_count, 3);
     }
 
     #[test]
@@ -214,19 +220,144 @@ mod test {
             "id": "api_keys.least_privilege",
             "severity": "critical",
             "status": "unknown",
-            "title": "API key permissions",
+            "name": "API key permissions",
             "description": "This check hasn't run yet.",
             "criteria": "Every API key needs the least access it uses.",
             "dashboard_url": null,
-            "evaluated_at": null,
+            "updated_at": null,
             "status_changed_at": null,
-            "finding_count": 0,
-            "findings": []
+            "finding_count": 0
         }"#;
 
         let check: SecurityCheck = serde_json::from_str(json).expect("security check deserializes");
         assert_eq!(check.status, SecurityCheckStatus::Unknown);
         assert_eq!(check.severity, SecurityCheckSeverity::Unrecognized);
-        assert!(check.evaluated_at.is_none());
+        assert!(check.updated_at.is_none());
+    }
+
+    /// Lists the findings of `id` against a fake transport that checks the request and
+    /// answers with `status` and `body`.
+    #[cfg(not(feature = "blocking"))]
+    async fn list_findings(
+        id: &'static str,
+        status: u16,
+        body: &'static str,
+    ) -> crate::Result<ListResponse<SecurityCheckFinding>> {
+        let config = crate::Config::builder("re_test")
+            .rate_limit(None)
+            .request_executor(move |request: reqwest::Request| async move {
+                assert_eq!(request.method(), reqwest::Method::GET);
+                assert_eq!(
+                    request.url().path(),
+                    format!("/security-checks/{id}/findings")
+                );
+                assert_eq!(request.url().query(), None);
+
+                let response = axum::http::Response::builder()
+                    .status(status)
+                    .body(body)
+                    .expect("response is valid");
+                Ok(response.into())
+            })
+            .build();
+
+        crate::Resend::with_config(config)
+            .security_checks
+            .list_findings(id)
+            .await
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn list_findings_parses_api_keys() {
+        let body = r#"{
+            "object": "list",
+            "has_more": false,
+            "data": [
+                { "object": "api_key", "id": "4f1c2b9e-0ce1-4ea6-ab68-afcd6dc2e794", "name": "ci-deploy" }
+            ]
+        }"#;
+
+        let findings = list_findings(SecurityCheckId::API_KEYS_RECENTLY_USED, 200, body)
+            .await
+            .expect("list request succeeds");
+
+        assert!(!findings.has_more);
+        assert!(
+            matches!(
+                findings.data.as_slice(),
+                [SecurityCheckFinding::ApiKey { id, name }]
+                    if id == "4f1c2b9e-0ce1-4ea6-ab68-afcd6dc2e794" && name == "ci-deploy"
+            ),
+            "{findings:?}"
+        );
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn list_findings_parses_sdk_versions() {
+        let body = r#"{
+            "object": "list",
+            "has_more": false,
+            "data": [
+                { "object": "sdk_version", "id": "resend-node@5.1.0", "name": "Node.js SDK 5.1.0",
+                  "latest_version": "6.48.0", "api_key_names": ["billing-worker"], "caller_count": 1 },
+                { "object": "sdk_version", "id": "resend-python@1.0.0", "name": "Python SDK 1.0.0",
+                  "latest_version": null, "api_key_names": null, "caller_count": null },
+                { "object": "webhook", "id": "x", "name": "y" }
+            ]
+        }"#;
+
+        let findings = list_findings(SecurityCheckId::SDKS_UP_TO_DATE, 200, body)
+            .await
+            .expect("list request succeeds");
+
+        assert!(
+            matches!(
+                findings.data.as_slice(),
+                [
+                    SecurityCheckFinding::SdkVersion {
+                        id,
+                        name,
+                        latest_version: Some(latest_version),
+                        api_key_names: Some(api_key_names),
+                        caller_count: Some(1),
+                    },
+                    SecurityCheckFinding::SdkVersion {
+                        latest_version: None,
+                        api_key_names: None,
+                        caller_count: None,
+                        ..
+                    },
+                    SecurityCheckFinding::Unrecognized,
+                ] if id == "resend-node@5.1.0"
+                    && name == "Node.js SDK 5.1.0"
+                    && latest_version == "6.48.0"
+                    && *api_key_names == ["billing-worker"]
+            ),
+            "{findings:?}"
+        );
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn list_findings_of_a_member_check_is_forbidden() {
+        let body = r#"{
+            "statusCode": 403,
+            "name": "validation_error",
+            "message": "Member findings aren't available through the API. View them in the dashboard, at the check's dashboard_url."
+        }"#;
+
+        let error = list_findings(SecurityCheckId::MEMBERS_MFA_ENABLED, 403, body)
+            .await
+            .expect_err("member findings are not available");
+
+        assert_eq!(error.status(), Some(403));
+        match error {
+            crate::Error::Resend { error, .. } => {
+                assert_eq!(error.kind(), ErrorKind::ValidationError);
+            }
+            other => panic!("expected Error::Resend, got {other:?}"),
+        }
     }
 }
