@@ -110,7 +110,7 @@ pub mod types {
         pub updated_at: Option<String>,
         pub status_changed_at: Option<String>,
         /// How many API keys, apps, client versions, or members the check flags. List the
-        /// check's findings to see them.
+        /// check's findings to see them. Members are only listed in the dashboard.
         pub finding_count: u32,
     }
 
