@@ -36,6 +36,8 @@ and this project adheres to
   serialized as `null`.
 - 429 responses for `daily_search_quota_exceeded` and `run_quota_exceeded` are now returned as
   `Error::Resend` instead of `Error::RateLimit`, so they are no longer retried.
+- `domains.claim()`, `domains.get_claim()`, and `domains.verify_claim()` no longer fail to
+  deserialize when `record.type` is `"TXT"`.
 
 ## [0.42.0] - 2026-12-12
 
