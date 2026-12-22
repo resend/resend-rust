@@ -10,8 +10,9 @@ and this project adheres to
 
 ### Added
 
-- `security_checks.list()`, `security_checks.get()` and `security_checks.recheck()` for the
-  security checks API. `SecurityCheckId` holds the known check IDs as constants.
+- `security_checks.list()`, `security_checks.get()`, `security_checks.list_findings()` and
+  `security_checks.recheck()` for the security checks API. `SecurityCheckId` holds the known check
+  IDs as constants.
 
 ### Fixed
 
