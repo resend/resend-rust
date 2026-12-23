@@ -1,6 +1,6 @@
 <!-- Thanks for opening a PR! Your contribution is much appreciated.
 
-The PR title should follow `<type>(<scope>): <message>`, where type is feat, fix, chore, or refactor, and the scope is optional.
+The PR title should follow `<type>(<scope>): <message>`, where type is feat, fix, chore, or refactor, the scope is optional, and the message starts lowercase.
 Example: `fix(domains): deserialize DomainClaimRecordType::TXT as TXT`
 
 Read our contributing guide first: https://github.com/resend/resend-rust/blob/main/CONTRIBUTING.md

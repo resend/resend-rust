@@ -25,6 +25,9 @@ Run these from the repository root and fix what fails:
 ```sh
 cargo fmt --check
 cargo clippy --all-targets -- -Dwarnings
+cargo clippy --all-targets --no-default-features --features rustls-tls -- -Dwarnings
+cargo clippy --all-targets --features reqwest-middleware -- -Dwarnings
+cargo clippy --all-targets --features blocking -- -Dwarnings
 cargo test
 ```
 
