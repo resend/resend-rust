@@ -10,12 +10,13 @@ fn router() -> Router {
 #[event(fetch)]
 async fn fetch(
     req: HttpRequest,
-    _env: Env,
+    env: Env,
     _ctx: Context,
 ) -> Result<axum::http::Response<axum::body::Body>> {
     console_error_panic_hook::set_once();
 
-    let resend = Resend::new("re_123456789");
+    let api_key = env.secret("RESEND_API_KEY")?.to_string();
+    let resend = Resend::new(&api_key);
 
     let from = "Acme <onboarding@resend.dev>";
     let to = ["delivered@resend.dev"];

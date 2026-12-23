@@ -35,6 +35,7 @@
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<()> {
+//!     // Reads RESEND_API_KEY from the environment
 //!     let resend = Resend::default();
 //!
 //!     let from = "Acme <onboarding@a.dev>";

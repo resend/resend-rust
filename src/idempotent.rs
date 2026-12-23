@@ -8,7 +8,8 @@
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<()> {
-//!   let resend = Resend::new("re_123456789");
+//!   // Reads RESEND_API_KEY from the environment
+//!   let resend = Resend::default();
 //!
 //!   let emails = vec![
 //!     CreateEmailBaseOptions::new(

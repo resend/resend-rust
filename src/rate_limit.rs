@@ -45,6 +45,7 @@ impl Default for RetryOptions {
 ///
 ///#[tokio::main]
 ///async fn main() -> Result<()> {
+///  // Reads RESEND_API_KEY from the environment
 ///  let resend = Resend::default();
 ///
 ///  let retry_opts = RetryOptions::default();
@@ -66,6 +67,7 @@ impl Default for RetryOptions {
 ///
 ///#[tokio::main]
 ///async fn main() -> Result<()> {
+///  // Reads RESEND_API_KEY from the environment
 ///  let resend = Resend::default();
 ///
 ///  // Create email
@@ -163,6 +165,7 @@ pub async fn send_with_retry<A: Future<Output = Result<B>> + Send, B: Send>(
 ///
 /// #[tokio::main]
 /// async fn main() -> Result<()> {
+///   // Reads RESEND_API_KEY from the environment
 ///   let resend = Resend::default();
 ///
 ///   let response = retry!(resend.api_keys.list(ListOptions::default()));
@@ -192,6 +195,7 @@ macro_rules! retry {
 ///
 /// #[tokio::main]
 /// async fn main() -> Result<()> {
+///   // Reads RESEND_API_KEY from the environment
 ///   let resend = Resend::default();
 ///
 ///   let retry_opts = RetryOptions::default();

@@ -24,3 +24,4 @@ Cargo.lock
 
 node_modules
 prism.log
+examples/cf-worker/.dev.vars*
