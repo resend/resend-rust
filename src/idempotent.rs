@@ -7,9 +7,12 @@
 //! use resend_rs::{Resend, Result};
 //!
 //! #[tokio::main]
-//! async fn main() -> Result<()> {
-//!   // Reads RESEND_API_KEY from the environment
-//!   let resend = Resend::default();
+//! async fn main() -> Result<(), Box<dyn std::error::Error>> {
+//!   let api_key = std::env::var("RESEND_API_KEY")
+//!       .ok()
+//!       .filter(|key| !key.trim().is_empty())
+//!       .ok_or("Set RESEND_API_KEY")?;
+//!   let resend = Resend::new(&api_key);
 //!
 //!   let emails = vec![
 //!     CreateEmailBaseOptions::new(

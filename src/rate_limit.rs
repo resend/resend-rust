@@ -44,9 +44,12 @@ impl Default for RetryOptions {
 ///};
 ///
 ///#[tokio::main]
-///async fn main() -> Result<()> {
-///  // Reads RESEND_API_KEY from the environment
-///  let resend = Resend::default();
+///async fn main() -> Result<(), Box<dyn std::error::Error>> {
+///  let api_key = std::env::var("RESEND_API_KEY")
+///    .ok()
+///    .filter(|key| !key.trim().is_empty())
+///    .ok_or("Set RESEND_API_KEY")?;
+///  let resend = Resend::new(&api_key);
 ///
 ///  let retry_opts = RetryOptions::default();
 ///  let response = send_with_retry_opts(|| resend.api_keys.list(ListOptions::default()), &retry_opts).await;
@@ -66,9 +69,12 @@ impl Default for RetryOptions {
 ///use resend_rs::{Resend, Result};
 ///
 ///#[tokio::main]
-///async fn main() -> Result<()> {
-///  // Reads RESEND_API_KEY from the environment
-///  let resend = Resend::default();
+///async fn main() -> Result<(), Box<dyn std::error::Error>> {
+///  let api_key = std::env::var("RESEND_API_KEY")
+///    .ok()
+///    .filter(|key| !key.trim().is_empty())
+///    .ok_or("Set RESEND_API_KEY")?;
+///  let resend = Resend::new(&api_key);
 ///
 ///  // Create email
 ///  let from = "Acme <onboarding@resend.dev>";
@@ -164,9 +170,12 @@ pub async fn send_with_retry<A: Future<Output = Result<B>> + Send, B: Send>(
 /// };
 ///
 /// #[tokio::main]
-/// async fn main() -> Result<()> {
-///   // Reads RESEND_API_KEY from the environment
-///   let resend = Resend::default();
+/// async fn main() -> Result<(), Box<dyn std::error::Error>> {
+///   let api_key = std::env::var("RESEND_API_KEY")
+///       .ok()
+///       .filter(|key| !key.trim().is_empty())
+///       .ok_or("Set RESEND_API_KEY")?;
+///   let resend = Resend::new(&api_key);
 ///
 ///   let response = retry!(resend.api_keys.list(ListOptions::default()));
 ///   assert!(response.is_ok());
@@ -194,9 +203,12 @@ macro_rules! retry {
 /// };
 ///
 /// #[tokio::main]
-/// async fn main() -> Result<()> {
-///   // Reads RESEND_API_KEY from the environment
-///   let resend = Resend::default();
+/// async fn main() -> Result<(), Box<dyn std::error::Error>> {
+///   let api_key = std::env::var("RESEND_API_KEY")
+///       .ok()
+///       .filter(|key| !key.trim().is_empty())
+///       .ok_or("Set RESEND_API_KEY")?;
+///   let resend = Resend::new(&api_key);
 ///
 ///   let retry_opts = RetryOptions::default();
 ///   let response = retry_opts!(resend.api_keys.list(ListOptions::default()), retry_opts);

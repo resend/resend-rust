@@ -178,9 +178,12 @@ impl Resend {
     /// use resend_rs::Resend;
     ///
     /// #[tokio::main]
-    /// async fn main() {
-    ///   // Reads RESEND_API_KEY from the environment
-    ///   let resend = Resend::default();
+    /// async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    ///   let api_key = std::env::var("RESEND_API_KEY")
+    ///     .ok()
+    ///     .filter(|key| !key.trim().is_empty())
+    ///     .ok_or("Set RESEND_API_KEY")?;
+    ///   let resend = Resend::new(&api_key);
     ///
     ///   let query = resend_rs::json!({
     ///       "limit": 10,
@@ -194,12 +197,12 @@ impl Resend {
     ///       None::<()>, // The turbofish is needed because of the `impl`
     ///       None,
     ///     )
-    ///     .await
-    ///     .unwrap();
+    ///     .await?;
     ///
     ///   assert!(raw_response.get("data").is_some());
     ///   let data = raw_response.get("data").and_then(|v| v.as_array()).unwrap();
     ///   assert!(!data.is_empty());
+    ///   Ok(())
     /// }
     /// ```
     #[maybe_async::maybe_async]
