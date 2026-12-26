@@ -575,6 +575,9 @@ pub enum DomainEventType {
     DomainUpdated,
     #[serde(rename = "domain.deleted")]
     DomainDeleted,
+    /// Occurs when another team claims one of your domains.
+    #[serde(rename = "domain.claimed")]
+    DomainClaimed,
     /// A value this version of the SDK does not recognize.
     #[serde(other)]
     Unknown,
@@ -2019,6 +2022,40 @@ mod test {
                 DomainEventType::DomainDeleted
             ));
             assert!(domain_event.data.records.is_some_and(|r| r.len() == 3));
+        } else {
+            panic!("Wrong parsing");
+        }
+    }
+
+    #[test]
+    fn domain_claimed() {
+        let data = r#"{
+          "type": "domain.claimed",
+          "created_at": "2026-11-17T19:32:22.980Z",
+          "data": {
+            "id": "d91cd9bd-1176-453e-8fc1-35364d380206",
+            "name": "example.com",
+            "status": "failed",
+            "created_at": "2026-04-26T20:21:26.347Z",
+            "region": "us-east-1",
+            "capabilities": {
+              "sending": "enabled",
+              "receiving": "disabled"
+            },
+            "records": []
+          }
+        }"#;
+
+        let parsed = try_parse_event(data);
+        assert!(parsed.is_ok());
+        let parsed = parsed.unwrap();
+
+        if let Event::DomainEvent(domain_event) = parsed {
+            assert!(matches!(
+                domain_event.r#type,
+                DomainEventType::DomainClaimed
+            ));
+            assert_eq!(domain_event.data.name, "example.com");
         } else {
             panic!("Wrong parsing");
         }
