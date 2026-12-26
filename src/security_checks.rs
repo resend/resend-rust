@@ -32,10 +32,9 @@ impl SecurityChecksSvc {
     /// <https://resend.com/docs/api-reference/security-checks/retrieve-security-check>
     #[maybe_async::maybe_async]
     pub async fn get(&self, security_check_id: &str) -> Result<SecurityCheck> {
-        let security_check_id = urlencoding::encode(security_check_id);
-        let path = format!("/security-checks/{security_check_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["security-checks", security_check_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<SecurityCheck>().await?;
 
@@ -52,10 +51,10 @@ impl SecurityChecksSvc {
         &self,
         security_check_id: &str,
     ) -> Result<ListResponse<SecurityCheckFinding>> {
-        let security_check_id = urlencoding::encode(security_check_id);
-        let path = format!("/security-checks/{security_check_id}/findings");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &["security-checks", security_check_id, "findings"],
+        )?;
         let response = self.0.send(request).await?;
         let content = response
             .json::<ListResponse<SecurityCheckFinding>>()
@@ -143,6 +142,7 @@ pub mod types {
     }
 
     /// One thing that makes a security check fail.
+    #[non_exhaustive]
     #[must_use]
     #[derive(Debug, Clone, Deserialize)]
     #[serde(tag = "object", rename_all = "snake_case")]
@@ -233,6 +233,26 @@ mod test {
         assert_eq!(check.status, SecurityCheckStatus::Unknown);
         assert_eq!(check.severity, SecurityCheckSeverity::Unrecognized);
         assert!(check.updated_at.is_none());
+    }
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn get_rejects_invalid_path_segments() {
+        let config = crate::Config::builder("re_test").rate_limit(None).build();
+        let resend = crate::Resend::with_config(config);
+
+        for id in [".", "..", ""] {
+            let error = resend
+                .security_checks
+                .get(id)
+                .await
+                .expect_err("invalid path segments are rejected");
+
+            assert!(
+                matches!(error, crate::Error::Other(message) if message == "invalid path segment"),
+                "id {id:?} should be rejected"
+            );
+        }
     }
 
     /// Lists the findings of `id` against a fake transport that checks the request and

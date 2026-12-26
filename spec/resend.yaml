@@ -44,6 +44,8 @@ tags:
     description: Create and manage Events through the Resend API.
   - name: OAuth
     description: List and manage OAuth grants through the Resend API.
+  - name: Security Checks
+    description: Read and run your team's security checks through the Resend API.
   - name: Usage
     description: Retrieve your account usage and plan limits through the Resend API.
   - name: Inboxes
@@ -951,6 +953,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RevokeOAuthGrantResponse'
+  /security-checks:
+    get:
+      operationId: security-checks/list
+      tags:
+        - Security Checks
+      summary: Retrieve a list of security checks
+      description: Returns all of your team's security checks, with each check's status and number of findings. The list is never paginated. Needs a full access API key.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSecurityChecksResponse'
+  /security-checks/recheck:
+    post:
+      operationId: security-checks/recheck
+      tags:
+        - Security Checks
+      summary: Run security checks
+      description: >-
+        Runs every security check again, in the background. Results are usually ready within a minute: poll `GET /security-checks` until every check's `updated_at` changes. If a recheck was requested or finished in the last 15 seconds, no new run starts. If a run is already queued, the request joins it. Needs a full access API key.
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecheckSecurityChecksResponse'
+        '429':
+          description: >-
+            The team ran the checks 10 times in the last hour or 50 times in the last day, counting the dashboard and the MCP server. The `retry-after` header says how many seconds to wait. No run starts.
+          headers:
+            retry-after:
+              schema:
+                type: integer
+              description: Seconds until the team can run the checks again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecheckRateLimitError'
+              example:
+                name: rate_limit_exceeded
+                statusCode: 429
+                message: Too many rechecks. You can recheck 10 times an hour and 50 times a day.
+  /security-checks/{security_check_id}:
+    get:
+      operationId: security-checks/get
+      tags:
+        - Security Checks
+      summary: Retrieve a single security check
+      description: Needs a full access API key.
+      parameters:
+        - name: security_check_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: api_keys.recently_used
+          description: 'The security check ID: `team.mfa_required`, `team.owner_ratio`, `members.mfa_enabled`, `members.recently_signed_in`, `api_keys.least_privilege`, `api_keys.recently_used`, `oauth_grants.recently_used` or `sdks.up_to_date`. An unknown ID returns a 404.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityCheck'
+        '404':
+          description: No security check has this ID.
+  /security-checks/{security_check_id}/findings:
+    get:
+      operationId: security-checks/list-findings
+      tags:
+        - Security Checks
+      summary: Retrieve a list of findings for a security check
+      description: Returns the API keys, apps, or client versions that the check flags. The list stops at 250 findings and is never paginated. `finding_count` on the check is the full number. Needs a full access API key.
+      parameters:
+        - name: security_check_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: api_keys.recently_used
+          description: The security check ID.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSecurityCheckFindingsResponse'
+        '403':
+          description: Findings about members (`members.mfa_enabled` and `members.recently_signed_in`) aren't available through the API. Admins can see them in the dashboard, at the check's `dashboard_url`.
+        '404':
+          description: No security check has this ID.
   /templates:
     post:
       operationId: templates/create
@@ -2437,9 +2534,12 @@ paths:
             contact property or template that can't be used, the graph is
             edited while the automation is enabled, a step uses a step type
             that is not available for the team yet (such as `skip_repeats`),
-            or turning on a `disabled` or `draining` automation would make a
-            send email step fail.
-            Nothing changes.
+            or the automation can't be enabled. Enabling a `disabled` or
+            `draining` automation fails when it has no steps, has no trigger
+            step, has a trigger that is not connected to a step, or has a step
+            that is not valid, such as a send email step whose template is not
+            published. For a step, the message starts with `Step "<key>":`.
+            Nothing is published and the status does not change.
           content:
             application/json:
               schema:
@@ -2448,6 +2548,18 @@ paths:
                 name: validation_error
                 statusCode: 422
                 message: 'Step "send_welcome": The template variable "MANAGE_EMAIL_URL" has no fallback value and is not set in the step.'
+        '409':
+          description: >-
+            The automation changed while it was being enabled. Nothing is
+            published and the status does not change. Try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceLockedError'
+              example:
+                name: resource_locked
+                statusCode: 409
+                message: The automation changed while it was being enabled. Try again.
     delete:
       operationId: automations/remove
       tags:
@@ -2474,6 +2586,9 @@ paths:
       tags:
         - Automations
       summary: Duplicate an automation
+      description: >-
+        Creates a copy of an automation. The copy starts `disabled` and runs
+        only after it is enabled.
       parameters:
         - name: automation_id
           in: path
@@ -5727,6 +5842,182 @@ components:
         revoked_reason:
           type: string
           description: The reason the OAuth grant was revoked.
+    ListSecurityChecksResponse:
+      type: object
+      required: [object, has_more, data]
+      properties:
+        object:
+          type: string
+          enum: [list]
+          description: Type of the response object.
+        has_more:
+          type: boolean
+          enum: [false]
+          description: Always false. Every check is in `data`.
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecurityCheck'
+    SecurityCheck:
+      type: object
+      required:
+        - object
+        - id
+        - severity
+        - status
+        - name
+        - description
+        - criteria
+        - dashboard_url
+        - updated_at
+        - status_changed_at
+        - finding_count
+      properties:
+        object:
+          type: string
+          enum: [security_check]
+          description: The type of object.
+        id:
+          type: string
+          description: The security check ID.
+          example: api_keys.recently_used
+        severity:
+          type: string
+          enum: [high, medium, low]
+          description: How much the check counts toward the security score.
+        status:
+          type: string
+          enum: [passed, failed, unknown]
+          description: '`unknown` means the check hasn''t run yet, or couldn''t reach a result.'
+        name:
+          type: string
+          description: The check's name.
+          example: API key usage
+        description:
+          type: string
+          description: What the current status means.
+        criteria:
+          type: string
+          description: 'How the check decides: what counts and what doesn''t. The same for every status.'
+        dashboard_url:
+          type: [string, "null"]
+          description: The dashboard page where you can fix the check, or null.
+          example: https://resend.com/api-keys
+        updated_at:
+          type: [string, "null"]
+          description: When the check last ran, or null if it hasn't run yet.
+          example: '2026-12-10 03:00:00+00'
+        status_changed_at:
+          type: [string, "null"]
+          description: When the status last changed, or null if the check hasn't run yet.
+          example: '2026-12-03 03:00:00+00'
+        finding_count:
+          type: integer
+          minimum: 0
+          description: How many API keys, apps, client versions, or members the check flags. A check can fail with a count of 0.
+    ListSecurityCheckFindingsResponse:
+      type: object
+      required: [object, has_more, data]
+      properties:
+        object:
+          type: string
+          enum: [list]
+          description: Type of the response object.
+        has_more:
+          type: boolean
+          enum: [false]
+          description: Always false, even when the check has more than 250 findings.
+        data:
+          type: array
+          maxItems: 250
+          description: The findings. Always empty for `team.mfa_required` and `team.owner_ratio`. For `api_keys.recently_used` and `oauth_grants.recently_used`, a key or app used since the check last ran is left out.
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/SecurityCheckApiKeyFinding'
+              - $ref: '#/components/schemas/SecurityCheckOAuthGrantFinding'
+              - $ref: '#/components/schemas/SecurityCheckSdkVersionFinding'
+            discriminator:
+              propertyName: object
+              mapping:
+                api_key: '#/components/schemas/SecurityCheckApiKeyFinding'
+                oauth_grant: '#/components/schemas/SecurityCheckOAuthGrantFinding'
+                sdk_version: '#/components/schemas/SecurityCheckSdkVersionFinding'
+    SecurityCheckApiKeyFinding:
+      type: object
+      required: [object, id, name]
+      properties:
+        object:
+          type: string
+          enum: [api_key]
+        id:
+          type: string
+          description: The API key ID.
+        name:
+          type: string
+          description: The API key name.
+    SecurityCheckOAuthGrantFinding:
+      type: object
+      required: [object, id, name]
+      properties:
+        object:
+          type: string
+          enum: [oauth_grant]
+        id:
+          type: string
+          description: The OAuth grant ID.
+        name:
+          type: string
+          description: The name of the app the grant was issued to.
+    SecurityCheckSdkVersionFinding:
+      type: object
+      required: [object, id, name, latest_version, api_key_names, caller_count]
+      properties:
+        object:
+          type: string
+          enum: [sdk_version]
+        id:
+          type: string
+          description: The SDK and version.
+          example: resend-node@5.1.0
+        name:
+          type: string
+          description: The SDK name and version.
+        latest_version:
+          type: [string, "null"]
+          description: The latest release of that SDK. Null for a result saved before the check recorded it.
+        api_key_names:
+          type: [array, "null"]
+          items:
+            type: string
+          description: Up to 10 API keys that sent requests with that version. Null for a result saved before the check recorded it.
+        caller_count:
+          type: [integer, "null"]
+          minimum: 0
+          description: Every API key, app and Vercel OIDC identity that sent requests with that version. More than the number of names means `api_key_names` is partial. Null for a result saved before the check recorded it.
+    RecheckSecurityChecksResponse:
+      type: object
+      required: [object]
+      properties:
+        object:
+          type: string
+          enum: [security_check_recheck]
+          description: The type of object.
+    RecheckRateLimitError:
+      type: object
+      description: Returned when the team ran the security checks too often.
+      properties:
+        statusCode:
+          type: integer
+          description: The HTTP status code.
+          example: 429
+        name:
+          type: string
+          enum:
+            - rate_limit_exceeded
+          description: The error name.
+        message:
+          type: string
+          description: A human-readable explanation.
     DeleteApiKeyResponse:
       type: object
       properties:
@@ -7479,6 +7770,23 @@ components:
                   - enabled
                   - draining
                 description: The current status of the resource that uses this one.
+    ResourceLockedError:
+      type: object
+      description: Returned when a resource changed while the request was being processed.
+      properties:
+        statusCode:
+          type: integer
+          description: The HTTP status code.
+          example: 409
+        name:
+          type: string
+          enum:
+            - resource_locked
+          description: The error name.
+        message:
+          type: string
+          description: Explains what changed and what to do next.
+          example: The automation changed while it was being enabled. Try again.
     ValidationError:
       type: object
       description: Returned when the request is well formed but can't be processed as sent.
@@ -8518,6 +8826,7 @@ components:
       description: >
         At least one of `name`, `status`, or `steps` and `connections` must be provided.
         When updating the workflow graph, both `steps` and `connections` must be provided together.
+        Sending `steps` and `connections` replaces the workflow, including any unpublished draft.
       properties:
         name:
           type: string
@@ -8529,8 +8838,11 @@ components:
             - enabled
             - disabled
           description: >-
-            The status of the automation. Setting `enabled` checks the send
-            email steps first.
+            The status of the automation. Setting `enabled` on a `disabled` or
+            `draining` automation checks and publishes its latest workflow,
+            including any unpublished draft, then turns it on. Setting `enabled`
+            on an automation that is already `enabled` with a published workflow
+            changes nothing, and an unpublished draft stays unpublished.
         steps:
           type: array
           minItems: 1
