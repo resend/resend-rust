@@ -39,9 +39,7 @@ impl SegmentsSvc {
     /// <https://resend.com/docs/api-reference/segments/get-segment>
     #[maybe_async::maybe_async]
     pub async fn get(&self, id: &str) -> Result<Segment> {
-        let path = format!("/segments/{id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["segments", id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Segment>().await?;
 
@@ -53,13 +51,11 @@ impl SegmentsSvc {
     /// <https://resend.com/docs/api-reference/segments/update-segment>
     #[maybe_async::maybe_async]
     pub async fn update(&self, id: &str, name: &str) -> Result<UpdateSegmentResponse> {
-        let path = format!("/segments/{id}");
-
         let segment = types::UpdateSegmentRequest {
             name: name.to_owned(),
         };
 
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(Method::PATCH, &["segments", id])?;
         let response = self.0.send(request.json(&segment)).await?;
         let content = response.json::<UpdateSegmentResponse>().await?;
 
@@ -71,9 +67,7 @@ impl SegmentsSvc {
     /// <https://resend.com/docs/api-reference/segments/delete-segment>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, id: &str) -> Result<bool> {
-        let path = format!("/segments/{id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(Method::DELETE, &["segments", id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<types::RemoveSegmentResponse>().await?;
 
@@ -105,9 +99,10 @@ impl SegmentsSvc {
         segment_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<Contact>> {
-        let path = format!("/segments/{segment_id}/contacts");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["segments", segment_id, "contacts"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<Contact>>().await?;
 

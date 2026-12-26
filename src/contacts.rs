@@ -48,10 +48,9 @@ impl ContactsSvc {
     /// <https://resend.com/docs/api-reference/contacts/get-contact>
     #[maybe_async::maybe_async]
     pub async fn get(&self, contact_id_or_email: &str) -> Result<Contact> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["contacts", contact_id_or_email])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Contact>().await?;
 
@@ -67,10 +66,9 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         update: ContactChanges,
     ) -> Result<UpdateContactResponse> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["contacts", contact_id_or_email])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateContactResponse>().await?;
 
@@ -82,10 +80,9 @@ impl ContactsSvc {
     /// <https://resend.com/docs/api-reference/contacts/delete-contact>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, contact_id_or_email: &str) -> Result<bool> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["contacts", contact_id_or_email])?;
         let response = self.0.send(request).await?;
         let content = response.json::<types::DeleteContactResponse>().await?;
 
@@ -117,10 +114,10 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<ContactTopic>> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/topics");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["contacts", contact_id_or_email, "topics"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<ContactTopic>>().await?;
 
@@ -136,10 +133,9 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         topics: impl Into<Vec<UpdateContactTopicOptions>>,
     ) -> Result<UpdateContactResponse> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/topics");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["contacts", contact_id_or_email, "topics"])?;
         let response = self.0.send(request.json(&topics.into())).await?;
         let content = response.json::<UpdateContactResponse>().await?;
 
@@ -155,10 +151,10 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         segment_id: &str,
     ) -> Result<AddContactSegmentResponse> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/segments/{segment_id}");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["contacts", contact_id_or_email, "segments", segment_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<AddContactSegmentResponse>().await?;
 
@@ -174,10 +170,10 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         segment_id: &str,
     ) -> Result<RemoveContactSegmentResponse> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/segments/{segment_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(
+            Method::DELETE,
+            &["contacts", contact_id_or_email, "segments", segment_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<RemoveContactSegmentResponse>().await?;
 
@@ -193,10 +189,10 @@ impl ContactsSvc {
         contact_id_or_email: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<Segment>> {
-        let contact_id_or_email = urlencoding::encode(contact_id_or_email);
-        let path = format!("/contacts/{contact_id_or_email}/segments");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["contacts", contact_id_or_email, "segments"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<Segment>>().await?;
 
@@ -225,9 +221,9 @@ impl ContactsSvc {
     /// <https://resend.com/docs/api-reference/contact-properties/get-contact-property>
     #[maybe_async::maybe_async]
     pub async fn get_property(&self, contact_property_id: &str) -> Result<ContactProperty> {
-        let path = format!("/contact-properties/{contact_property_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["contact-properties", contact_property_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<ContactProperty>().await?;
 
@@ -243,9 +239,9 @@ impl ContactsSvc {
         contact_property_id: &str,
         update: ContactPropertyChanges,
     ) -> Result<UpdateContactPropertyResponse> {
-        let path = format!("/contact-properties/{contact_property_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["contact-properties", contact_property_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateContactPropertyResponse>().await?;
 
@@ -260,9 +256,9 @@ impl ContactsSvc {
         &self,
         contact_property_id: &str,
     ) -> Result<DeleteContactPropertyResponse> {
-        let path = format!("/contact-properties/{contact_property_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["contact-properties", contact_property_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteContactPropertyResponse>().await?;
 
@@ -369,9 +365,9 @@ impl ContactsSvc {
     /// <https://resend.com/docs/api-reference/contacts/get-contact-import>
     #[maybe_async::maybe_async]
     pub async fn get_import(&self, contact_import_id: &str) -> Result<ContactImport> {
-        let path = format!("/contacts/imports/{contact_import_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["contacts", "imports", contact_import_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<ContactImport>().await?;
 

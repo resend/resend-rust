@@ -52,9 +52,9 @@ impl ApiKeysSvc {
         api_key_id: &str,
         changes: UpdateApiKeyOptions,
     ) -> Result<UpdateApiKeyResponse> {
-        let path = format!("/api-keys/{api_key_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["api-keys", api_key_id])?;
         let response = self.0.send(request.json(&changes)).await?;
         let content = response.json::<UpdateApiKeyResponse>().await?;
 
@@ -66,9 +66,9 @@ impl ApiKeysSvc {
     /// <https://resend.com/docs/api-reference/api-keys/delete-api-key>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, api_key_id: &str) -> Result<()> {
-        let path = format!("/api-keys/{api_key_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["api-keys", api_key_id])?;
         let _response = self.0.send(request).await?;
 
         Ok(())
@@ -218,6 +218,40 @@ mod test {
         test::{CLIENT, DebugResult},
         types::{CreateApiKeyOptions, UpdateApiKeyOptions},
     };
+
+    #[cfg(not(feature = "blocking"))]
+    #[tokio::test]
+    async fn delete_encodes_path_traversal_as_single_segment() {
+        let captured_path = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let captured_by_executor = std::sync::Arc::clone(&captured_path);
+        let config = crate::Config::builder("re_test")
+            .rate_limit(None)
+            .request_executor(move |request: reqwest::Request| {
+                let captured = std::sync::Arc::clone(&captured_by_executor);
+                async move {
+                    *captured
+                        .lock()
+                        .expect("capture lock should not be poisoned") =
+                        Some(request.url().path().to_owned());
+                    Err::<reqwest::Response, crate::Error>(crate::Error::Other(
+                        "captured".to_owned(),
+                    ))
+                }
+            })
+            .build();
+        let service = super::ApiKeysSvc(std::sync::Arc::new(config));
+
+        let result = service.delete("../domains/dom_victim").await;
+
+        assert!(matches!(result, Err(crate::Error::Other(message)) if message == "captured"));
+        assert_eq!(
+            captured_path
+                .lock()
+                .expect("capture lock should not be poisoned")
+                .as_deref(),
+            Some("/api-keys/..%2Fdomains%2Fdom_victim")
+        );
+    }
 
     #[tokio_shared_rt::test(shared = true)]
     #[serial_test::serial]

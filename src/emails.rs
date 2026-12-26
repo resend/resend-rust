@@ -49,9 +49,7 @@ impl EmailsSvc {
     /// <https://resend.com/docs/api-reference/emails/retrieve-email>
     #[maybe_async::maybe_async]
     pub async fn get(&self, email_id: &str) -> Result<Email> {
-        let path = format!("/emails/{email_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["emails", email_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Email>().await?;
 
@@ -67,9 +65,7 @@ impl EmailsSvc {
         email_id: &str,
         update: UpdateEmailOptions,
     ) -> Result<UpdateEmailResponse> {
-        let path = format!("/emails/{email_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(Method::PATCH, &["emails", email_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateEmailResponse>().await?;
 
@@ -81,9 +77,9 @@ impl EmailsSvc {
     /// <https://resend.com/docs/api-reference/emails/cancel-email>
     #[maybe_async::maybe_async]
     pub async fn cancel(&self, email_id: &str) -> Result<CancelScheduleResponse> {
-        let path = format!("/emails/{email_id}/cancel");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["emails", email_id, "cancel"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<CancelScheduleResponse>().await?;
 
@@ -96,9 +92,9 @@ impl EmailsSvc {
         email_id: &str,
         options: ShareEmailOptions,
     ) -> Result<ShareEmailResponse> {
-        let path = format!("/emails/{email_id}/share");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["emails", email_id, "share"])?;
         let response = self.0.send(request.json(&options)).await?;
         let content = response.json::<ShareEmailResponse>().await?;
 
@@ -124,9 +120,10 @@ impl EmailsSvc {
     /// <https://resend.com/docs/api-reference/attachments/retrieve-sent-email-attachment>
     #[maybe_async::maybe_async]
     pub async fn get_attachment(&self, email_id: &str, attachment_id: &str) -> Result<Attachment> {
-        let path = format!("/emails/{email_id}/attachments/{attachment_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &["emails", email_id, "attachments", attachment_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<Attachment>().await?;
 
@@ -142,9 +139,10 @@ impl EmailsSvc {
         email_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<Attachment>> {
-        let path = format!("/emails/{email_id}/attachments");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["emails", email_id, "attachments"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<Attachment>>().await?;
 

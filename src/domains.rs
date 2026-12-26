@@ -37,9 +37,7 @@ impl DomainsSvc {
     /// <https://resend.com/docs/api-reference/domains/get-domain>
     #[maybe_async::maybe_async]
     pub async fn get(&self, domain_id: &str) -> Result<Domain> {
-        let path = format!("/domains/{domain_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["domains", domain_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Domain>().await?;
 
@@ -59,9 +57,9 @@ impl DomainsSvc {
         domain_id: &str,
         options: VerifyDomainOptions,
     ) -> Result<VerifyDomainResponse> {
-        let path = format!("/domains/{domain_id}/verify");
-
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self
+            .0
+            .build_path(Method::POST, &["domains", domain_id, "verify"])?;
         if options.has_scope() {
             request = request.json(&options);
         }
@@ -77,9 +75,9 @@ impl DomainsSvc {
     /// <https://resend.com/docs/api-reference/domains/get-domain-connect-link>
     #[maybe_async::maybe_async]
     pub async fn get_connect_link(&self, domain_id: &str) -> Result<GetDomainConnectLinkResponse> {
-        let path = format!("/domains/{domain_id}/connect-link");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["domains", domain_id, "connect-link"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<GetDomainConnectLinkResponse>().await?;
 
@@ -95,9 +93,7 @@ impl DomainsSvc {
         domain_id: &str,
         update: DomainChanges,
     ) -> Result<UpdateDomainResponse> {
-        let path = format!("/domains/{domain_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(Method::PATCH, &["domains", domain_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateDomainResponse>().await?;
 
@@ -125,9 +121,7 @@ impl DomainsSvc {
     /// <https://resend.com/docs/api-reference/domains/delete-domain>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, domain_id: &str) -> Result<DeleteDomainResponse> {
-        let path = format!("/domains/{domain_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(Method::DELETE, &["domains", domain_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteDomainResponse>().await?;
 
@@ -151,9 +145,9 @@ impl DomainsSvc {
     /// <https://resend.com/docs/api-reference/domains/get-domain-claim>
     #[maybe_async::maybe_async]
     pub async fn get_claim(&self, domain_id: &str) -> Result<DomainClaim> {
-        let path = format!("/domains/{domain_id}/claim");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["domains", domain_id, "claim"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DomainClaim>().await?;
 
@@ -165,9 +159,9 @@ impl DomainsSvc {
     /// <https://resend.com/docs/api-reference/domains/verify-domain-claim>
     #[maybe_async::maybe_async]
     pub async fn verify_claim(&self, domain_id: &str) -> Result<DomainClaim> {
-        let path = format!("/domains/{domain_id}/claim/verify");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["domains", domain_id, "claim", "verify"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DomainClaim>().await?;
 
@@ -187,9 +181,9 @@ impl DomainsSvc {
         domain_id: &str,
         options: EnableForgeOptions,
     ) -> Result<Domain> {
-        let path = format!("/domains/{domain_id}/forge");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["domains", domain_id, "forge"])?;
         let response = self.0.send(request.json(&options)).await?;
         let content = response.json::<Domain>().await?;
 

@@ -56,9 +56,9 @@ impl InboxesSvc {
     /// <https://resend.com/docs/api-reference/inboxes/get-inbox>
     #[maybe_async::maybe_async]
     pub async fn get(&self, inbox_id_or_email: &str) -> Result<Inbox> {
-        let path = format!("/inboxes/{}", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["inboxes", inbox_id_or_email])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Inbox>().await?;
 
@@ -75,9 +75,9 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         update: UpdateInboxOptions,
     ) -> Result<UpdateInboxResponse> {
-        let path = format!("/inboxes/{}", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["inboxes", inbox_id_or_email])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateInboxResponse>().await?;
 
@@ -89,9 +89,9 @@ impl InboxesSvc {
     /// <https://resend.com/docs/api-reference/inboxes/delete-inbox>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, inbox_id_or_email: &str) -> Result<DeleteInboxResponse> {
-        let path = format!("/inboxes/{}", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["inboxes", inbox_id_or_email])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteInboxResponse>().await?;
 
@@ -103,9 +103,9 @@ impl InboxesSvc {
     /// <https://resend.com/docs/api-reference/inboxes/get-agent>
     #[maybe_async::maybe_async]
     pub async fn get_agent(&self, inbox_id_or_email: &str) -> Result<InboxAgent> {
-        let path = format!("/inboxes/{}/agent", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["inboxes", inbox_id_or_email, "agent"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<InboxAgent>().await?;
 
@@ -121,9 +121,9 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         update: UpdateInboxAgentOptions,
     ) -> Result<UpdateInboxAgentResponse> {
-        let path = format!("/inboxes/{}/agent", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["inboxes", inbox_id_or_email, "agent"])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateInboxAgentResponse>().await?;
 
@@ -135,9 +135,9 @@ impl InboxesSvc {
     /// <https://resend.com/docs/api-reference/inboxes/list-labels>
     #[maybe_async::maybe_async]
     pub async fn list_labels(&self, inbox_id_or_email: &str) -> Result<ListInboxLabelsResponse> {
-        let path = format!("/inboxes/{}/labels", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["inboxes", inbox_id_or_email, "labels"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<ListInboxLabelsResponse>().await?;
 
@@ -153,9 +153,9 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         label: CreateInboxLabelOptions,
     ) -> Result<CreateInboxLabelResponse> {
-        let path = format!("/inboxes/{}/labels", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["inboxes", inbox_id_or_email, "labels"])?;
         let response = self.0.send(request.json(&label)).await?;
         let content = response.json::<CreateInboxLabelResponse>().await?;
 
@@ -172,12 +172,10 @@ impl InboxesSvc {
         label_id: &str,
         update: UpdateInboxLabelOptions,
     ) -> Result<UpdateInboxLabelResponse> {
-        let path = format!(
-            "/inboxes/{}/labels/{label_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(
+            Method::PATCH,
+            &["inboxes", inbox_id_or_email, "labels", label_id],
+        )?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateInboxLabelResponse>().await?;
 
@@ -193,12 +191,10 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         label_id: &str,
     ) -> Result<DeleteInboxLabelResponse> {
-        let path = format!(
-            "/inboxes/{}/labels/{label_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(
+            Method::DELETE,
+            &["inboxes", inbox_id_or_email, "labels", label_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteInboxLabelResponse>().await?;
 
@@ -215,14 +211,9 @@ impl InboxesSvc {
         filters: ListInboxThreadsOptions,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<InboxThread>> {
-        let path = format!(
-            "/inboxes/{}/threads",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
         let request = self
             .0
-            .build(Method::GET, &path)
+            .build_path(Method::GET, &["inboxes", inbox_id_or_email, "threads"])?
             .query(&list_opts)
             .query(&filters);
         let response = self.0.send(request).await?;
@@ -242,14 +233,12 @@ impl InboxesSvc {
         search: SearchInboxThreadsOptions,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<InboxThreadSearchResult>> {
-        let path = format!(
-            "/inboxes/{}/threads/search",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
         let request = self
             .0
-            .build(Method::GET, &path)
+            .build_path(
+                Method::GET,
+                &["inboxes", inbox_id_or_email, "threads", "search"],
+            )?
             .query(&list_opts)
             .query(&search);
         let response = self.0.send(request).await?;
@@ -269,12 +258,10 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         thread_id: &str,
     ) -> Result<InboxThreadSummary> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &["inboxes", inbox_id_or_email, "threads", thread_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<InboxThreadSummary>().await?;
 
@@ -291,12 +278,10 @@ impl InboxesSvc {
         thread_id: &str,
         update: UpdateInboxThreadOptions,
     ) -> Result<InboxThreadSummary> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(
+            Method::PATCH,
+            &["inboxes", inbox_id_or_email, "threads", thread_id],
+        )?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<InboxThreadSummary>().await?;
 
@@ -312,12 +297,10 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         thread_id: &str,
     ) -> Result<DeleteInboxThreadResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(
+            Method::DELETE,
+            &["inboxes", inbox_id_or_email, "threads", thread_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteInboxThreadResponse>().await?;
 
@@ -334,12 +317,10 @@ impl InboxesSvc {
         thread_id: &str,
         labels: &[&str],
     ) -> Result<ListInboxThreadLabelsResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/labels",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["inboxes", inbox_id_or_email, "threads", thread_id, "labels"],
+        )?;
         let response = self
             .0
             .send(request.json(&InboxThreadLabelsBody { labels }))
@@ -359,12 +340,10 @@ impl InboxesSvc {
         thread_id: &str,
         labels: &[&str],
     ) -> Result<ListInboxThreadLabelsResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/labels",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::PUT, &path);
+        let request = self.0.build_path(
+            Method::PUT,
+            &["inboxes", inbox_id_or_email, "threads", thread_id, "labels"],
+        )?;
         let response = self
             .0
             .send(request.json(&InboxThreadLabelsBody { labels }))
@@ -384,12 +363,17 @@ impl InboxesSvc {
         thread_id: &str,
         label_id: &str,
     ) -> Result<ListInboxThreadLabelsResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/labels/{label_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(
+            Method::DELETE,
+            &[
+                "inboxes",
+                inbox_id_or_email,
+                "threads",
+                thread_id,
+                "labels",
+                label_id,
+            ],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<ListInboxThreadLabelsResponse>().await?;
 
@@ -406,12 +390,13 @@ impl InboxesSvc {
         thread_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<InboxThreadEmail>> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/emails",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(
+                Method::GET,
+                &["inboxes", inbox_id_or_email, "threads", thread_id, "emails"],
+            )?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<InboxThreadEmail>>().await?;
 
@@ -428,12 +413,17 @@ impl InboxesSvc {
         thread_id: &str,
         email_id: &str,
     ) -> Result<InboxThreadEmail> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/emails/{email_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &[
+                "inboxes",
+                inbox_id_or_email,
+                "threads",
+                thread_id,
+                "emails",
+                email_id,
+            ],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<InboxThreadEmail>().await?;
 
@@ -451,13 +441,20 @@ impl InboxesSvc {
         email_id: &str,
         reply: impl Into<Idempotent<ReplyInboxThreadEmailOptions>>,
     ) -> Result<ReplyInboxThreadEmailResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/emails/{email_id}/reply",
-            urlencoding::encode(inbox_id_or_email)
-        );
         let reply: Idempotent<ReplyInboxThreadEmailOptions> = reply.into();
 
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self.0.build_path(
+            Method::POST,
+            &[
+                "inboxes",
+                inbox_id_or_email,
+                "threads",
+                thread_id,
+                "emails",
+                email_id,
+                "reply",
+            ],
+        )?;
 
         if let Some(ref idempotency_key) = reply.idempotency_key {
             request = request.header("Idempotency-Key", idempotency_key);
@@ -480,13 +477,20 @@ impl InboxesSvc {
         email_id: &str,
         forward: impl Into<Idempotent<ForwardInboxThreadEmailOptions>>,
     ) -> Result<ForwardInboxThreadEmailResponse> {
-        let path = format!(
-            "/inboxes/{}/threads/{thread_id}/emails/{email_id}/forward",
-            urlencoding::encode(inbox_id_or_email)
-        );
         let forward: Idempotent<ForwardInboxThreadEmailOptions> = forward.into();
 
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self.0.build_path(
+            Method::POST,
+            &[
+                "inboxes",
+                inbox_id_or_email,
+                "threads",
+                thread_id,
+                "emails",
+                email_id,
+                "forward",
+            ],
+        )?;
 
         if let Some(ref idempotency_key) = forward.idempotency_key {
             request = request.header("Idempotency-Key", idempotency_key);
@@ -507,9 +511,10 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<InboxDraftListItem>> {
-        let path = format!("/inboxes/{}/drafts", urlencoding::encode(inbox_id_or_email));
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["inboxes", inbox_id_or_email, "drafts"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<InboxDraftListItem>>().await?;
 
@@ -525,10 +530,11 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         draft: impl Into<Idempotent<CreateInboxDraftOptions>>,
     ) -> Result<CreateInboxDraftResponse> {
-        let path = format!("/inboxes/{}/drafts", urlencoding::encode(inbox_id_or_email));
         let draft: Idempotent<CreateInboxDraftOptions> = draft.into();
 
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self
+            .0
+            .build_path(Method::POST, &["inboxes", inbox_id_or_email, "drafts"])?;
 
         if let Some(ref idempotency_key) = draft.idempotency_key {
             request = request.header("Idempotency-Key", idempotency_key);
@@ -545,12 +551,10 @@ impl InboxesSvc {
     /// <https://resend.com/docs/api-reference/inboxes/get-draft>
     #[maybe_async::maybe_async]
     pub async fn get_draft(&self, inbox_id_or_email: &str, draft_id: &str) -> Result<InboxDraft> {
-        let path = format!(
-            "/inboxes/{}/drafts/{draft_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &["inboxes", inbox_id_or_email, "drafts", draft_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<InboxDraft>().await?;
 
@@ -567,12 +571,10 @@ impl InboxesSvc {
         draft_id: &str,
         update: UpdateInboxDraftOptions,
     ) -> Result<UpdateInboxDraftResponse> {
-        let path = format!(
-            "/inboxes/{}/drafts/{draft_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(
+            Method::PATCH,
+            &["inboxes", inbox_id_or_email, "drafts", draft_id],
+        )?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateInboxDraftResponse>().await?;
 
@@ -588,12 +590,10 @@ impl InboxesSvc {
         inbox_id_or_email: &str,
         draft_id: &str,
     ) -> Result<DeleteInboxDraftResponse> {
-        let path = format!(
-            "/inboxes/{}/drafts/{draft_id}",
-            urlencoding::encode(inbox_id_or_email)
-        );
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(
+            Method::DELETE,
+            &["inboxes", inbox_id_or_email, "drafts", draft_id],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteInboxDraftResponse>().await?;
 
@@ -610,13 +610,12 @@ impl InboxesSvc {
         draft_id: &str,
         opts: impl Into<Idempotent<SendInboxDraftOptions>>,
     ) -> Result<SendInboxDraftResponse> {
-        let path = format!(
-            "/inboxes/{}/drafts/{draft_id}/send",
-            urlencoding::encode(inbox_id_or_email)
-        );
         let opts: Idempotent<SendInboxDraftOptions> = opts.into();
 
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self.0.build_path(
+            Method::POST,
+            &["inboxes", inbox_id_or_email, "drafts", draft_id, "send"],
+        )?;
 
         if let Some(ref idempotency_key) = opts.idempotency_key {
             request = request.header("Idempotency-Key", idempotency_key);

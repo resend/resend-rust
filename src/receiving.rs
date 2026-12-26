@@ -27,9 +27,10 @@ impl ReceivingSvc {
     /// <https://resend.com/docs/api-reference/emails/retrieve-received-email>
     #[maybe_async::maybe_async]
     pub async fn get(&self, email_id: &str, opts: GetInboundEmailOptions) -> Result<InboundEmail> {
-        let path = format!("/emails/receiving/{email_id}");
-
-        let request = self.0.build(Method::GET, &path).query(&opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["emails", "receiving", email_id])?
+            .query(&opts);
         let response = self.0.send(request).await?;
         let content = response.json::<InboundEmail>().await?;
 
@@ -65,9 +66,16 @@ impl ReceivingSvc {
     /// <https://resend.com/docs/api-reference/emails/retrieve-received-email>
     #[maybe_async::maybe_async]
     pub async fn get_attachment(&self, attachment_id: &str, email_id: &str) -> Result<Attachment> {
-        let path = format!("/emails/receiving/{email_id}/attachments/{attachment_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(
+            Method::GET,
+            &[
+                "emails",
+                "receiving",
+                email_id,
+                "attachments",
+                attachment_id,
+            ],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<Attachment>().await?;
 
@@ -83,9 +91,13 @@ impl ReceivingSvc {
         email_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<Attachment>> {
-        let path = format!("/emails/receiving/{email_id}/attachments");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(
+                Method::GET,
+                &["emails", "receiving", email_id, "attachments"],
+            )?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<Attachment>>().await?;
 
