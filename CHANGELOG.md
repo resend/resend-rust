@@ -6,9 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+<!--## Unreleased-->
 
-<!--## [0.42.1] - 2026-12-17-->
+## [0.43.0] - 2026-12-26
+
+### Added
+
+- `security_checks.list()`, `security_checks.get()`, `security_checks.list_findings()` and
+  `security_checks.recheck()` for the security checks API. `SecurityCheckId` holds the known check
+  IDs as constants.
+- `DomainEventType::DomainClaimed` for `domain.claimed` webhook events.
+
+### Fixed
+
+- Path parameters are now percent-encoded as individual URL segments, and empty, `.`, or `..`
+  segments are rejected, preventing path traversal from attacker-controlled identifiers while
+  preserving valid dotted IDs, emails, and aliases.
+- Domain records with `"record": "Receiving"`, as returned by the domains API, are now parsed as
+  `DomainRecord::ReceivingRecord` instead of `DomainRecord::Unknown`.
+- `domains.claim()`, `domains.get_claim()`, and `domains.verify_claim()` no longer fail to
+  deserialize when `record.type` is `"TXT"`.
+
+## [0.42.1] - 2026-12-17
 
 ### Added
 
@@ -23,18 +42,9 @@ and this project adheres to
   automation runs. `AutomationRun` fields are now public and include `status_reason` and `steps`;
   `AutomationRunStatus`, `AutomationRunStep`, and `AutomationRunStepStatus` are re-exported from
   `resend_rs::types`.
-- `security_checks.list()`, `security_checks.get()`, `security_checks.list_findings()` and
-  `security_checks.recheck()` for the security checks API. `SecurityCheckId` holds the known check
-  IDs as constants.
-- `DomainEventType::DomainClaimed` for `domain.claimed` webhook events.
 
 ### Fixed
 
-- Path parameters are now percent-encoded as individual URL segments, and empty, `.`, or `..`
-  segments are rejected, preventing path traversal from attacker-controlled identifiers while
-  preserving valid dotted IDs, emails, and aliases.
-- Domain records with `"record": "Receiving"`, as returned by the domains API, are now parsed as
-  `DomainRecord::ReceivingRecord` instead of `DomainRecord::Unknown`.
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
   is reported as `EmailEvent::Unknown`.
 - `templates.get()` and `templates.list()` no longer fail to deserialize when `updated_at` is
@@ -43,8 +53,6 @@ and this project adheres to
   serialized as `null`.
 - 429 responses for `daily_search_quota_exceeded` and `run_quota_exceeded` are now returned as
   `Error::Resend` instead of `Error::RateLimit`, so they are no longer retried.
-- `domains.claim()`, `domains.get_claim()`, and `domains.verify_claim()` no longer fail to
-  deserialize when `record.type` is `"TXT"`.
 
 ## [0.42.0] - 2026-12-12
 
