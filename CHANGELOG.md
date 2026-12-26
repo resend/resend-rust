@@ -23,6 +23,9 @@ and this project adheres to
   automation runs. `AutomationRun` fields are now public and include `status_reason` and `steps`;
   `AutomationRunStatus`, `AutomationRunStep`, and `AutomationRunStepStatus` are re-exported from
   `resend_rs::types`.
+- `security_checks.list()`, `security_checks.get()`, `security_checks.list_findings()` and
+  `security_checks.recheck()` for the security checks API. `SecurityCheckId` holds the known check
+  IDs as constants.
 - `DomainEventType::DomainClaimed` for `domain.claimed` webhook events.
 
 ### Fixed
