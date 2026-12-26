@@ -38,9 +38,10 @@ impl BroadcastsSvc {
     /// <https://resend.com/docs/api-reference/broadcasts/send-broadcast>
     #[maybe_async::maybe_async]
     pub async fn send(&self, broadcast: SendBroadcastOptions) -> Result<SendBroadcastResponse> {
-        let path = format!("/broadcasts/{}/send", broadcast.broadcast_id);
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["broadcasts", broadcast.broadcast_id.as_ref(), "send"],
+        )?;
         let response = self.0.send(request.json(&broadcast)).await?;
         let content = response.json::<SendBroadcastResponse>().await?;
 
@@ -66,9 +67,9 @@ impl BroadcastsSvc {
     /// <https://resend.com/docs/api-reference/broadcasts/get-broadcast>
     #[maybe_async::maybe_async]
     pub async fn get(&self, broadcast_id: &str) -> Result<Broadcast> {
-        let path = format!("/broadcasts/{broadcast_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["broadcasts", broadcast_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Broadcast>().await?;
 
@@ -77,9 +78,9 @@ impl BroadcastsSvc {
 
     #[maybe_async::maybe_async]
     pub async fn cancel(&self, broadcast_id: &str) -> Result<CancelBroadcastResponse> {
-        let path = format!("/broadcasts/{broadcast_id}/cancel");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["broadcasts", broadcast_id, "cancel"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<CancelBroadcastResponse>().await?;
 
@@ -93,9 +94,9 @@ impl BroadcastsSvc {
     /// <https://resend.com/docs/api-reference/broadcasts/duplicate-broadcast>
     #[maybe_async::maybe_async]
     pub async fn duplicate(&self, broadcast_id: &str) -> Result<DuplicateBroadcastResponse> {
-        let path = format!("/broadcasts/{broadcast_id}/duplicate");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["broadcasts", broadcast_id, "duplicate"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DuplicateBroadcastResponse>().await?;
 
@@ -107,9 +108,9 @@ impl BroadcastsSvc {
     /// <https://resend.com/docs/api-reference/broadcasts/delete-broadcast>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, broadcast_id: &str) -> Result<bool> {
-        let path = format!("/broadcasts/{broadcast_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["broadcasts", broadcast_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<RemoveBroadcastResponse>().await?;
 
@@ -125,9 +126,10 @@ impl BroadcastsSvc {
         broadcast_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<BroadcastClickedLink>> {
-        let path = format!("/broadcasts/{broadcast_id}/clicked-links");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["broadcasts", broadcast_id, "clicked-links"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response
             .json::<ListResponse<BroadcastClickedLink>>()
@@ -143,9 +145,9 @@ impl BroadcastsSvc {
         broadcast_id: &str,
         update: UpdateBroadcastOptions,
     ) -> Result<UpdateBroadcastResponse> {
-        let path = format!("/broadcasts/{broadcast_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["broadcasts", broadcast_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateBroadcastResponse>().await?;
 
@@ -164,9 +166,10 @@ impl BroadcastsSvc {
         broadcast_id: &str,
         list_opts: ListRecipientsOptions<T>,
     ) -> Result<ListResponse<BroadcastRecipient>> {
-        let path = format!("/broadcasts/{broadcast_id}/recipients");
-
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["broadcasts", broadcast_id, "recipients"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<ListResponse<BroadcastRecipient>>().await?;
 

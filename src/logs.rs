@@ -18,9 +18,7 @@ impl LogsSvc {
     /// <https://resend.com/docs/api-reference/logs/retrieve-log>
     #[maybe_async::maybe_async]
     pub async fn get(&self, log_id: &str) -> Result<Log> {
-        let path = format!("/logs/{log_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["logs", log_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Log>().await?;
 

@@ -35,9 +35,7 @@ impl WebhookSvc {
     /// <https://resend.com/docs/api-reference/webhooks/get-webhook>
     #[maybe_async::maybe_async]
     pub async fn get(&self, webhook_id: &str) -> Result<Webhook> {
-        let path = format!("/webhooks/{webhook_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["webhooks", webhook_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Webhook>().await?;
 
@@ -51,9 +49,9 @@ impl WebhookSvc {
         webhook_id: &str,
         update: UpdateWebhookOptions,
     ) -> Result<UpdateWebhookResponse> {
-        let path = format!("/webhooks/{webhook_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["webhooks", webhook_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateWebhookResponse>().await?;
 
@@ -81,8 +79,10 @@ impl WebhookSvc {
         webhook_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<WebhookEventListResponse> {
-        let path = format!("/webhooks/{webhook_id}/events");
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(Method::GET, &["webhooks", webhook_id, "events"])?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<WebhookEventListResponse>().await?;
 
@@ -94,8 +94,9 @@ impl WebhookSvc {
     /// <https://resend.com/docs/api-reference/webhooks/get-event>
     #[maybe_async::maybe_async]
     pub async fn get_event(&self, webhook_id: &str, event_id: &str) -> Result<WebhookEventDetails> {
-        let path = format!("/webhooks/{webhook_id}/events/{event_id}");
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["webhooks", webhook_id, "events", event_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<WebhookEventDetails>().await?;
 
@@ -111,8 +112,10 @@ impl WebhookSvc {
         webhook_id: &str,
         event_id: &str,
     ) -> Result<ReplayWebhookEventResponse> {
-        let path = format!("/webhooks/{webhook_id}/events/{event_id}/replay");
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["webhooks", webhook_id, "events", event_id, "replay"],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<ReplayWebhookEventResponse>().await?;
 
@@ -127,8 +130,10 @@ impl WebhookSvc {
         &self,
         webhook_id: &str,
     ) -> Result<RotateWebhookSigningSecretResponse> {
-        let path = format!("/webhooks/{webhook_id}/signing-secret/rotate");
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["webhooks", webhook_id, "signing-secret", "rotate"],
+        )?;
         let response = self.0.send(request).await?;
         let content = response
             .json::<RotateWebhookSigningSecretResponse>()
@@ -147,8 +152,13 @@ impl WebhookSvc {
         event_id: &str,
         list_opts: ListOptions<T>,
     ) -> Result<WebhookEventAttemptListResponse> {
-        let path = format!("/webhooks/{webhook_id}/events/{event_id}/attempts");
-        let request = self.0.build(Method::GET, &path).query(&list_opts);
+        let request = self
+            .0
+            .build_path(
+                Method::GET,
+                &["webhooks", webhook_id, "events", event_id, "attempts"],
+            )?
+            .query(&list_opts);
         let response = self.0.send(request).await?;
         let content = response.json::<WebhookEventAttemptListResponse>().await?;
 
@@ -160,9 +170,9 @@ impl WebhookSvc {
     /// <https://resend.com/docs/api-reference/webhooks/delete-webhook>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, webhook_id: &str) -> Result<bool> {
-        let path = format!("/webhooks/{webhook_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["webhooks", webhook_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteWebhookResponse>().await?;
 

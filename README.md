@@ -13,6 +13,17 @@ cargo add resend-rs
 cargo add tokio -F macros,rt-multi-thread
 ```
 
+[Create an API key](https://resend.com/api-keys) and set `RESEND_API_KEY` in your
+[server environment](https://resend.com/docs/create-an-api-key#use-the-api-key-in-your-code)
+before starting your app. Keep the key out of source code.
+
+```rust,no_run
+use resend_rs::Resend;
+
+// Reads RESEND_API_KEY from the environment
+let resend = Resend::default();
+```
+
 Emails are sent via the `Resend` client which provides both a synchronous and
 asynchronous send method. The two are mutually exclusive and accessible via the
 `blocking` feature. The crate uses [reqwest] and [serde] internally.
@@ -34,7 +45,7 @@ Crate documentation is available in [docsrs][docs-url]. Example usage is availab
 
 ### Variables
 
-- `RESEND_API_KEY` to enable `impl Default` for a `Resend` client (Required).
+- `RESEND_API_KEY` is required by `Resend::default()`, which panics if the variable is missing.
 - `RESEND_BASE_URL` to override the default base address:
   `https://api.resend.com` (Optional).
 - `RESEND_RATE_LIMIT` to set the maximum number of requests per 1.1 seconds. Defaults to `9`

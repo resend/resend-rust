@@ -26,9 +26,13 @@ and this project adheres to
 - `security_checks.list()`, `security_checks.get()`, `security_checks.list_findings()` and
   `security_checks.recheck()` for the security checks API. `SecurityCheckId` holds the known check
   IDs as constants.
+- `DomainEventType::DomainClaimed` for `domain.claimed` webhook events.
 
 ### Fixed
 
+- Path parameters are now percent-encoded as individual URL segments, and empty, `.`, or `..`
+  segments are rejected, preventing path traversal from attacker-controlled identifiers while
+  preserving valid dotted IDs, emails, and aliases.
 - Domain records with `"record": "Receiving"`, as returned by the domains API, are now parsed as
   `DomainRecord::ReceivingRecord` instead of `DomainRecord::Unknown`.
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it

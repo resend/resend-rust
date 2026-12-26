@@ -37,16 +37,15 @@ Start Prism as a validating proxy in one terminal:
 nu ./scripts/prism-proxy.nu
 ```
 
-Then point the SDK at it in another terminal:
+In another terminal, set `RESEND_API_KEY` in your environment for a dedicated test account.
+These tests make live requests and can create and delete real resources.
+
+Point the SDK at the proxy and run the tests:
 
 ```nu
 $env.RESEND_BASE_URL = "http://127.0.0.1:4010"
-$env.RESEND_API_KEY = "re_..."
 cargo test
 ```
-
-Use a dedicated test account for this. These are live, stateful tests and they can create and
-delete real resources.
 
 Prism forwards requests to the real API, so stateful create/get/list tests still work. It validates
 both requests and responses against the pinned spec, but only logs violations; it does not reject
