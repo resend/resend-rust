@@ -32,9 +32,9 @@ impl OAuthSvc {
     /// <https://resend.com/docs/api-reference/oauth/revoke-grant>
     #[maybe_async::maybe_async]
     pub async fn revoke(&self, oauth_grant_id: &str) -> Result<RevokeOAuthGrantResponse> {
-        let path = format!("/oauth/grants/{oauth_grant_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["oauth", "grants", oauth_grant_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<RevokeOAuthGrantResponse>().await?;
 

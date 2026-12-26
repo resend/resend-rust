@@ -33,9 +33,7 @@ impl TopicsSvc {
     /// <https://resend.com/docs/api-reference/topics/get-topic>
     #[maybe_async::maybe_async]
     pub async fn get(&self, topic_id: &str) -> Result<Topic> {
-        let path = format!("/topics/{topic_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["topics", topic_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Topic>().await?;
 
@@ -51,9 +49,7 @@ impl TopicsSvc {
         topic_id: &str,
         update: UpdateTopicOptions,
     ) -> Result<UpdateTopicResponse> {
-        let path = format!("/topics/{topic_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(Method::PATCH, &["topics", topic_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateTopicResponse>().await?;
 
@@ -65,9 +61,7 @@ impl TopicsSvc {
     /// <https://resend.com/docs/api-reference/topics/delete-topic>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, topic_id: &str) -> Result<DeleteTopicResponse> {
-        let path = format!("/topics/{topic_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(Method::DELETE, &["topics", topic_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteTopicResponse>().await?;
 

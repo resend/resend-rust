@@ -352,6 +352,31 @@ impl Config {
         let base_path = url.path().trim_end_matches('/').to_owned();
         url.set_path(&format!("{}/{}", base_path, path.trim_start_matches('/')));
 
+        self.request_builder(method, url)
+    }
+
+    /// Constructs a new [`RequestBuilder`] from individual path segments.
+    ///
+    /// Every segment is percent-encoded and validated so request parameters cannot inject
+    /// additional path segments.
+    pub(crate) fn build_path(&self, method: Method, segments: &[&str]) -> Result<RequestBuilder> {
+        let mut url = self.base_url.clone();
+        let mut path = url.path().trim_end_matches('/').to_owned();
+
+        for &segment in segments {
+            if segment.is_empty() || segment == "." || segment == ".." {
+                return Err(Error::Other("invalid path segment".to_owned()));
+            }
+
+            path.push('/');
+            path.push_str(&urlencoding::encode(segment));
+        }
+
+        url.set_path(&path);
+        Ok(self.request_builder(method, url))
+    }
+
+    fn request_builder(&self, method: Method, url: Url) -> RequestBuilder {
         #[cfg(all(feature = "reqwest-middleware", not(feature = "blocking")))]
         let request = self.middleware_client.request(method, url);
         #[cfg(not(all(feature = "reqwest-middleware", not(feature = "blocking"))))]
@@ -576,6 +601,60 @@ mod test {
         assert_eq!(
             url_for("https://proxy.example.com/resend/", "/emails/abc"),
             "https://proxy.example.com/resend/emails/abc"
+        );
+    }
+
+    #[test]
+    fn path_segments_reject_traversal() {
+        let config = Config::builder("re_test").build();
+
+        for segments in [
+            vec!["api-keys", "..", "domains"],
+            vec!["api-keys", "."],
+            vec!["api-keys", ""],
+        ] {
+            let result = config.build_path(Method::DELETE, &segments);
+            assert!(
+                matches!(result, Err(Error::Other(message)) if message == "invalid path segment"),
+                "segments {segments:?} should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn path_segments_are_percent_encoded() {
+        let config = Config::builder("re_test")
+            .base_url("https://proxy.example.com/resend/".parse().unwrap())
+            .build();
+
+        let request = config
+            .build_path(Method::GET, &["contacts", "team.mfa+test@example.com"])
+            .unwrap();
+        let url = request.build().unwrap().url().to_string();
+
+        assert_eq!(
+            url,
+            "https://proxy.example.com/resend/contacts/team.mfa%2Btest%40example.com"
+        );
+
+        let request = config
+            .build_path(Method::DELETE, &["api-keys", "../domains/dom_victim"])
+            .unwrap();
+        let url = request.build().unwrap().url().to_string();
+
+        assert_eq!(
+            url,
+            "https://proxy.example.com/resend/api-keys/..%2Fdomains%2Fdom_victim"
+        );
+
+        let request = config
+            .build_path(Method::GET, &["events", "billing/invoice\\paid#now"])
+            .unwrap();
+        let url = request.build().unwrap().url().to_string();
+
+        assert_eq!(
+            url,
+            "https://proxy.example.com/resend/events/billing%2Finvoice%5Cpaid%23now"
         );
     }
 

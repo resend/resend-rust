@@ -73,9 +73,7 @@ impl EventsSvc {
     /// <https://resend.com/docs/api-reference/events/get-event>
     #[maybe_async::maybe_async]
     pub async fn get(&self, event_id: &str) -> Result<GetEventResponse> {
-        let path = format!("/events/{}", urlencoding::encode(event_id));
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self.0.build_path(Method::GET, &["events", event_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<GetEventResponse>().await?;
 
@@ -106,9 +104,7 @@ impl EventsSvc {
         event_id: &str,
         update: UpdateEventOptions,
     ) -> Result<UpdateEventResponse> {
-        let path = format!("/events/{}", urlencoding::encode(event_id));
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self.0.build_path(Method::PATCH, &["events", event_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateEventResponse>().await?;
 
@@ -120,9 +116,7 @@ impl EventsSvc {
     /// <https://resend.com/docs/api-reference/events/delete-event>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, event_id: &str) -> Result<DeleteEventResponse> {
-        let path = format!("/events/{}", urlencoding::encode(event_id));
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self.0.build_path(Method::DELETE, &["events", event_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteEventResponse>().await?;
 

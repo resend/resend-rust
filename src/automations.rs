@@ -42,9 +42,9 @@ impl AutomationsSvc {
         automation_id: &str,
         update: UpdateAutomationOptions,
     ) -> Result<UpdateAutomationResponse> {
-        let path = format!("/automations/{automation_id}");
-
-        let request = self.0.build(Method::PATCH, &path);
+        let request = self
+            .0
+            .build_path(Method::PATCH, &["automations", automation_id])?;
         let response = self.0.send(request.json(&update)).await?;
         let content = response.json::<UpdateAutomationResponse>().await?;
 
@@ -56,9 +56,9 @@ impl AutomationsSvc {
     /// <https://resend.com/docs/api-reference/automations/get-automation>
     #[maybe_async::maybe_async]
     pub async fn get(&self, automation_id: &str) -> Result<Automation> {
-        let path = format!("/automations/{automation_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["automations", automation_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<Automation>().await?;
 
@@ -101,9 +101,9 @@ impl AutomationsSvc {
         automation_id: &str,
         options: StopAutomationOptions,
     ) -> Result<StopAutomationResponse> {
-        let path = format!("/automations/{automation_id}/stop");
-
-        let mut request = self.0.build(Method::POST, &path);
+        let mut request = self
+            .0
+            .build_path(Method::POST, &["automations", automation_id, "stop"])?;
         if options.has_body() {
             request = request.json(&options);
         }
@@ -118,9 +118,9 @@ impl AutomationsSvc {
     /// <https://resend.com/docs/api-reference/automations/duplicate-automation>
     #[maybe_async::maybe_async]
     pub async fn duplicate(&self, automation_id: &str) -> Result<DuplicateAutomationResponse> {
-        let path = format!("/automations/{automation_id}/duplicate");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self
+            .0
+            .build_path(Method::POST, &["automations", automation_id, "duplicate"])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DuplicateAutomationResponse>().await?;
 
@@ -132,9 +132,9 @@ impl AutomationsSvc {
     /// <https://resend.com/docs/api-reference/automations/delete-automation>
     #[maybe_async::maybe_async]
     pub async fn delete(&self, automation_id: &str) -> Result<DeleteAutomationResponse> {
-        let path = format!("/automations/{automation_id}");
-
-        let request = self.0.build(Method::DELETE, &path);
+        let request = self
+            .0
+            .build_path(Method::DELETE, &["automations", automation_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<DeleteAutomationResponse>().await?;
 
@@ -151,11 +151,9 @@ impl AutomationsSvc {
         status_filter: Option<String>,
         list_opts: ListOptions<T>,
     ) -> Result<ListResponse<AutomationRun>> {
-        let path = format!("/automations/{automation_id}/runs");
-
         let request = self
             .0
-            .build(Method::GET, &path)
+            .build_path(Method::GET, &["automations", automation_id, "runs"])?
             .query(&list_opts)
             .query(&[("status", status_filter)]);
         let response = self.0.send(request).await?;
@@ -169,9 +167,9 @@ impl AutomationsSvc {
     /// <https://resend.com/docs/api-reference/automations/get-automation-run>
     #[maybe_async::maybe_async]
     pub async fn get_run(&self, automation_id: &str, run_id: &str) -> Result<AutomationRun> {
-        let path = format!("/automations/{automation_id}/runs/{run_id}");
-
-        let request = self.0.build(Method::GET, &path);
+        let request = self
+            .0
+            .build_path(Method::GET, &["automations", automation_id, "runs", run_id])?;
         let response = self.0.send(request).await?;
         let content = response.json::<AutomationRun>().await?;
 
@@ -187,9 +185,10 @@ impl AutomationsSvc {
         automation_id: &str,
         run_id: &str,
     ) -> Result<CancelAutomationRunResponse> {
-        let path = format!("/automations/{automation_id}/runs/{run_id}/cancel");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["automations", automation_id, "runs", run_id, "cancel"],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<CancelAutomationRunResponse>().await?;
 
@@ -205,9 +204,10 @@ impl AutomationsSvc {
         automation_id: &str,
         run_id: &str,
     ) -> Result<RetryAutomationRunResponse> {
-        let path = format!("/automations/{automation_id}/runs/{run_id}/retry");
-
-        let request = self.0.build(Method::POST, &path);
+        let request = self.0.build_path(
+            Method::POST,
+            &["automations", automation_id, "runs", run_id, "retry"],
+        )?;
         let response = self.0.send(request).await?;
         let content = response.json::<RetryAutomationRunResponse>().await?;
 

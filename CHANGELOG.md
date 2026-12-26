@@ -26,6 +26,9 @@ and this project adheres to
 
 ### Fixed
 
+- Path parameters are now percent-encoded as individual URL segments, and empty, `.`, or `..`
+  segments are rejected, preventing path traversal from attacker-controlled identifiers while
+  preserving valid dotted IDs, emails, and aliases.
 - Domain records with `"record": "Receiving"`, as returned by the domains API, are now parsed as
   `DomainRecord::ReceivingRecord` instead of `DomainRecord::Unknown`.
 - `emails.get()` and `emails.list()` no longer fail to deserialize when `last_event` is `null`; it
